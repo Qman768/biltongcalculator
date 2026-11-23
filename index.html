@@ -221,6 +221,7 @@
   // All amounts are per 1000 g of meat. `off: true` means unticked by default.
   const MALT = { name: 'Malt vinegar', brand: "Cornwell's", amt: 2.5, unit: 'Tbsp' };
   const CHILLI = { name: 'Chilli flakes', brand: 'MasterFoods', amt: 1.5, unit: 'tsp' };
+  const CORIANDER = { name: 'Coriander seed', amt: 2, unit: 'tsp', off: true, note: 'optional, toasted and crushed, for a more classic biltong taste' };
   const SALT_NOTE = 'fine salt, reduced to allow for salt in the blends';
   const SALT_EXPLAINER = 'Salt: these recipes use fine table salt, which packs roughly 12% more salt per spoon than the coarse salt in Traditional, and most blends (and chicken salt) contain salt too. Amounts are set to land near your Traditional level (about 1.45%). Check the ingredient list on each bag: if salt is listed first, drop the table salt a little.';
 
@@ -257,6 +258,7 @@
         { when: { pesto: 'dry' }, name: 'Garlic powder', amt: 1, unit: 'tsp' },
         CHILLI,
         { name: 'Rosemary leaves', brand: 'MasterFoods', amt: 1, unit: 'tsp', off: true, note: 'my suggestion, crush them first' },
+        CORIANDER,
         { name: 'Iodised table salt', brand: 'Saxa', amt: 0.7, unit: 'Tbsp', note: SALT_NOTE },
       ],
       notes: [
@@ -278,6 +280,7 @@
         { name: 'Crushed chilli paste', brand: 'Woolworths', amt: 1, unit: 'tsp', off: true, note: 'crossed out on your list' },
         { name: 'Ground sumac', amt: 1, unit: 'tsp' },
         { name: 'Chicken salt', brand: 'Green Valley', amt: 1, unit: 'tsp' },
+        CORIANDER,
         { name: 'Iodised table salt', brand: 'Saxa', amt: 0.5, unit: 'Tbsp', note: 'lower again because of the chicken salt' },
       ],
       notes: [
@@ -296,6 +299,7 @@
         { name: 'Ground sumac', amt: 1.5, unit: 'tsp' },
         { ...CHILLI, amt: 1, note: 'lower here, the chilli paste adds heat' },
         { name: 'Crushed chilli paste', brand: 'Woolworths', amt: 1, unit: 'tsp', note: 'wet paste, stir into the vinegar' },
+        CORIANDER,
         { name: 'Iodised table salt', brand: 'Saxa', amt: 0.7, unit: 'Tbsp', note: SALT_NOTE },
       ],
       notes: [
@@ -312,6 +316,7 @@
         { name: 'Lamb & Beef blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
         { name: 'Ground sumac', amt: 1, unit: 'tsp' },
         { ...CHILLI, note: 'untick for the non-chilli version' },
+        CORIANDER,
         { name: 'Iodised table salt', brand: 'Saxa', amt: 0.7, unit: 'Tbsp', note: SALT_NOTE },
       ],
       notes: [SALT_EXPLAINER],
@@ -325,6 +330,7 @@
         { name: 'Satay seasoning', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
         { name: 'Chicken salt', brand: 'Green Valley', amt: 1, unit: 'tsp' },
         { ...CHILLI, amt: 1, off: true, note: 'not on your list, tick for a chilli version' },
+        CORIANDER,
         { name: 'Iodised table salt', brand: 'Saxa', amt: 0.5, unit: 'Tbsp', note: 'lower because of the chicken salt' },
       ],
       notes: [
@@ -341,6 +347,7 @@
         { name: 'Herb & Lime blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
         CHILLI,
         { name: 'Chicken salt', brand: 'Green Valley', amt: 1, unit: 'tsp', off: true, note: 'crossed out on your list; if you add it back, cut the table salt to 0.5 Tbsp per kg' },
+        CORIANDER,
         { name: 'Iodised table salt', brand: 'Saxa', amt: 0.7, unit: 'Tbsp', note: SALT_NOTE },
       ],
       notes: [
@@ -358,6 +365,7 @@
         { ...CHILLI, amt: 1, note: 'lower here, Cajun already has cayenne' },
         { name: 'Chicken salt', brand: 'Green Valley', amt: 1, unit: 'tsp' },
         { name: 'Moroccan spice blend', brand: 'Green Valley', amt: 1, unit: 'tsp', off: true, note: 'unconfirmed on your list' },
+        CORIANDER,
         { name: 'Iodised table salt', brand: 'Saxa', amt: 0.5, unit: 'Tbsp', note: 'lower because of the chicken salt' },
       ],
       notes: [
@@ -373,6 +381,7 @@
         MALT,
         { name: 'Portuguese spice blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
         CHILLI,
+        CORIANDER,
         { name: 'Iodised table salt', brand: 'Saxa', amt: 0.7, unit: 'Tbsp', note: SALT_NOTE },
       ],
       notes: [
@@ -389,6 +398,7 @@
         { name: 'American BBQ blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
         { name: 'Lamb & Beef blend', brand: 'Green Valley', amt: 1.5, unit: 'tsp' },
         CHILLI,
+        CORIANDER,
         { name: 'Iodised table salt', brand: 'Saxa', amt: 0.6, unit: 'Tbsp', note: 'lower again, BBQ blends are usually salty' },
       ],
       notes: [
