@@ -12,9 +12,6 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
-  :root {
-    color-scheme: dark;
-  }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
     margin: 0;
@@ -32,11 +29,6 @@
     margin-bottom: 16px;
     box-shadow: 0 1px 3px rgba(0,0,0,0.08);
   }
-  h1 {
-    font-size: 1.05rem;
-    margin: 0 0 12px 0;
-    font-weight: 700;
-  }
   h2 {
     font-size: 1.15rem;
     margin: 0 0 10px 0;
@@ -48,16 +40,26 @@
     font-weight: 700;
     color: #333;
   }
-  .weight-row {
+  .row {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 0;
+    gap: 12px;
   }
-  .weight-row label {
+  .row + .row { margin-top: 14px; }
+  .row label {
     flex: 1;
     font-weight: 700;
     font-size: 1rem;
+  }
+  select {
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: none;
+    background: #2b2b2b;
+    color: #fff;
+    max-width: 60%;
   }
   .stepper {
     display: flex;
@@ -76,9 +78,7 @@
     cursor: pointer;
     user-select: none;
   }
-  .stepper button:active {
-    background: #444;
-  }
+  .stepper button:active { background: #444; }
   .stepper input {
     width: 70px;
     height: 40px;
@@ -99,10 +99,30 @@
     margin: 0;
     padding-left: 20px;
   }
-  li {
-    margin-bottom: 8px;
-    line-height: 1.4;
+  ul.ingredients {
+    list-style: none;
+    padding-left: 0;
   }
+  ul.ingredients li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 4px;
+    padding: 6px 0;
+  }
+  ul.ingredients input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    margin: 1px 0 0 0;
+    flex-shrink: 0;
+    accent-color: #1a5fb4;
+  }
+  ul.ingredients label { flex: 1; line-height: 1.4; }
+  ul.ingredients li.off label {
+    opacity: 0.4;
+    text-decoration: line-through;
+  }
+  li { margin-bottom: 8px; line-height: 1.4; }
   .amount {
     font-weight: 700;
     color: #1a5fb4;
@@ -110,6 +130,22 @@
   .note {
     color: #666;
     font-size: 0.85em;
+  }
+  .prep {
+    background: #eef3fa;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    margin-top: 12px;
+  }
+  .notes li { font-size: 0.9rem; color: #333; }
+  .reset {
+    background: none;
+    border: none;
+    color: #1a5fb4;
+    font-size: 0.85rem;
+    padding: 8px 0 0 0;
+    cursor: pointer;
   }
   .footer-note {
     text-align: center;
@@ -123,7 +159,11 @@
 <body>
 
   <div class="card">
-    <div class="weight-row">
+    <div class="row">
+      <label for="recipe">Recipe</label>
+      <select id="recipe"></select>
+    </div>
+    <div class="row">
       <label for="weight">How much does your meat weigh (grams)?</label>
       <div class="stepper">
         <button id="dec" aria-label="Decrease">&minus;</button>
@@ -138,68 +178,325 @@
 
     <h3>Meat</h3>
     <ul>
-      <li><span class="amount" id="out-meat">1000</span> g Beef — silverside or topside/rump</li>
+      <li><span class="amount" id="out-meat">1000</span> g Beef (silverside or topside/rump)</li>
     </ul>
+
+    <div class="prep" id="prep" hidden>
+      <strong>Prep:</strong> soak the meat in a plain white vinegar bath (enough to cover), then discard that vinegar before applying the mix below.
+    </div>
 
     <h3>Curing spice mix</h3>
-    <ul>
-      <li><span class="amount" id="out-vinegar">2.5</span> Tbsp Brown (malt) or cider vinegar</li>
-      <li><span class="amount" id="out-salt">0.9</span> Tbsp Coarse salt <span class="note">(~1.45% of the meat weight, reduced from original 2%)</span></li>
-      <li><span class="amount" id="out-pepper">1</span> tsp Ground black pepper</li>
-      <li><span class="amount" id="out-coriander">1</span> Tbsp Coriander seed</li>
-      <li><span class="amount" id="out-chili">1.5</span> tsp Crushed chili flakes</li>
-      <li><span class="amount" id="out-sugar">0.75</span> Tbsp Brown sugar <span class="note">(optional)</span></li>
-    </ul>
+    <ul class="ingredients" id="ingredients"></ul>
+    <button class="reset" id="reset">Reset ticks to default</button>
   </div>
 
-  <div class="footer-note">Ratios based on <a href="https://www.greedyferret.com/perfect-biltong-recipe-south-african-beef-jerky#recipe" target="_blank" rel="noopener">Greedy Ferret's Perfect Biltong Recipe</a></div>
+  <div class="card" id="notes-card" hidden>
+    <h2>Notes</h2>
+    <ul class="notes" id="notes"></ul>
+  </div>
+
+  <div class="footer-note">Traditional ratios based on <a href="https://www.greedyferret.com/perfect-biltong-recipe-south-african-beef-jerky#recipe" target="_blank" rel="noopener">Greedy Ferret's Perfect Biltong Recipe</a></div>
 
 <script>
-  // Base ratios per 1000 g of meat
-  const BASE = {
-    weight: 1000,
-    vinegar: 2.5,
-    salt: 0.903125, // 15% less again on top of the previous 15% cut (original was 1.25, i.e. 2% of meat weight)
-    pepper: 1,
-    coriander: 1,
-    chili: 1.5,
-    sugar: 0.75,
-  };
+  // All amounts are per 1000 g of meat. `off: true` means unticked by default.
+  const MALT = { name: 'Malt vinegar', brand: "Cornwell's", amt: 2.5, unit: 'Tbsp' };
+  const CHILLI = { name: 'Chilli flakes', brand: 'MasterFoods', amt: 1.5, unit: 'tsp' };
+  const SALT_NOTE = 'fine salt, reduced to allow for salt in the blends';
+  const SALT_EXPLAINER = 'Salt: these recipes use fine table salt, which packs roughly 12% more salt per spoon than the coarse salt in Traditional, and most blends (and chicken salt) contain salt too. Amounts are set to land near your Traditional level (about 1.45%). Check the ingredient list on each bag: if salt is listed first, drop the table salt a little.';
 
+  const RECIPES = [
+    {
+      id: 'traditional',
+      name: 'Traditional',
+      ingredients: [
+        { name: 'Brown (malt) or cider vinegar', amt: 2.5, unit: 'Tbsp' },
+        { name: 'Coarse salt', amt: 0.903125, unit: 'Tbsp', note: 'about 1.45% of the meat weight' },
+        { name: 'Ground black pepper', amt: 1, unit: 'tsp' },
+        { name: 'Coriander seed', amt: 1, unit: 'Tbsp' },
+        { name: 'Chilli flakes', amt: 1.5, unit: 'tsp' },
+        { name: 'Brown sugar', amt: 0.75, unit: 'Tbsp', note: 'optional' },
+      ],
+      notes: [],
+    },
+    {
+      id: 'italian',
+      name: 'Italian',
+      prep: true,
+      ingredients: [
+        MALT,
+        { name: 'Balsamic vinegar', brand: 'Mazzetti', amt: 2.5, unit: 'Tbsp', off: true, note: 'tick this and untick the malt to compare' },
+        { name: 'Lamb & Beef blend', brand: 'Green Valley', amt: 1, unit: 'Tbsp' },
+        { name: 'Italian herb blend', brand: 'MasterFoods', amt: 1, unit: 'Tbsp' },
+        { name: 'Pesto alla Genovese', brand: 'Barilla', amt: 1, unit: 'Tbsp', note: 'stir into the vinegar, see notes' },
+        { name: 'Vegan pesto', brand: 'Barilla', amt: 1, unit: 'Tbsp', off: true, note: 'cheese-free swap for the Genovese' },
+        CHILLI,
+        { name: 'Rosemary leaves', brand: 'MasterFoods', amt: 1, unit: 'tsp', off: true, note: 'my suggestion, crush them first' },
+        { name: 'Iodised table salt', brand: 'Saxa', amt: 0.7, unit: 'Tbsp', note: SALT_NOTE },
+      ],
+      notes: [
+        'Pesto is the riskiest ingredient on your list. Its oil slows drying and can go rancid, and an oily coating is where mould gets a foothold on air-dried meat. Keep it to a small amount mixed through the vinegar (not smeared on), give this batch extra airflow, and eat it within a couple of weeks. Bin anything with fuzzy mould.',
+        'Balsamic is sweeter and darker than malt, so expect a stickier surface and possibly an extra day of drying. Splitting one batch in half (malt vs balsamic) gives you the cleanest comparison.',
+        SALT_EXPLAINER,
+      ],
+    },
+    {
+      id: 'mexican',
+      name: 'Mexican',
+      prep: true,
+      ingredients: [
+        MALT,
+        { name: 'Mexican spice blend', brand: 'Green Valley', amt: 1, unit: 'Tbsp' },
+        { name: 'Mexican Chilli spice blend', brand: 'MasterFoods, medium', amt: 1.5, unit: 'tsp' },
+        { ...CHILLI, amt: 1, note: 'lower here, the chilli blend adds heat' },
+        { name: 'Crushed chilli paste', brand: 'Woolworths', amt: 1, unit: 'tsp', off: true, note: 'crossed out on your list' },
+        { name: 'Ground sumac', amt: 1, unit: 'tsp' },
+        { name: 'Chicken salt', brand: 'Green Valley', amt: 1, unit: 'tsp' },
+        { name: 'Iodised table salt', brand: 'Saxa', amt: 0.5, unit: 'Tbsp', note: 'lower again because of the chicken salt' },
+      ],
+      notes: [
+        'This one stacks the most heat sources (two chilli blends plus flakes). Untick the chilli flakes for the non-chilli-flake version; it will still have some warmth.',
+        'Sumac adds a lemony tang that plays well with the cumin in Mexican blends.',
+        SALT_EXPLAINER,
+      ],
+    },
+    {
+      id: 'moroccan',
+      name: 'Moroccan',
+      prep: true,
+      ingredients: [
+        MALT,
+        { name: 'Moroccan spice blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
+        { name: 'Ground sumac', amt: 1.5, unit: 'tsp' },
+        { ...CHILLI, amt: 1, note: 'lower here, the chilli paste adds heat' },
+        { name: 'Crushed chilli paste', brand: 'Woolworths', amt: 1, unit: 'tsp', note: 'wet paste, stir into the vinegar' },
+        { name: 'Iodised table salt', brand: 'Saxa', amt: 0.7, unit: 'Tbsp', note: SALT_NOTE },
+      ],
+      notes: [
+        'Moroccan and sumac are a classic pairing, so this is probably your safest bet of the new lot.',
+        SALT_EXPLAINER,
+      ],
+    },
+    {
+      id: 'lamb-beef',
+      name: 'Lamb & Beef',
+      prep: true,
+      ingredients: [
+        MALT,
+        { name: 'Lamb & Beef blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
+        { name: 'Ground sumac', amt: 1, unit: 'tsp' },
+        { ...CHILLI, note: 'untick for the non-chilli version' },
+        { name: 'Iodised table salt', brand: 'Saxa', amt: 0.7, unit: 'Tbsp', note: SALT_NOTE },
+      ],
+      notes: [SALT_EXPLAINER],
+    },
+    {
+      id: 'satay',
+      name: 'Satay',
+      prep: true,
+      ingredients: [
+        MALT,
+        { name: 'Satay seasoning', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
+        { name: 'Chicken salt', brand: 'Green Valley', amt: 1, unit: 'tsp' },
+        { ...CHILLI, amt: 1, off: true, note: 'not on your list, tick for a chilli version' },
+        { name: 'Iodised table salt', brand: 'Saxa', amt: 0.5, unit: 'Tbsp', note: 'lower because of the chicken salt' },
+      ],
+      notes: [
+        'Satay seasonings usually contain peanut and sugar (check the label). Peanut fat can turn stale over a few weeks, so eat this batch on the earlier side.',
+        SALT_EXPLAINER,
+      ],
+    },
+    {
+      id: 'herb-lime',
+      name: 'Herb & Lime',
+      prep: true,
+      ingredients: [
+        MALT,
+        { name: 'Herb & Lime blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
+        CHILLI,
+        { name: 'Chicken salt', brand: 'Green Valley', amt: 1, unit: 'tsp', off: true, note: 'crossed out on your list; if you add it back, cut the table salt to 0.5 Tbsp per kg' },
+        { name: 'Iodised table salt', brand: 'Saxa', amt: 0.7, unit: 'Tbsp', note: SALT_NOTE },
+      ],
+      notes: [
+        'If the lime comes through weak once dried, increase the blend next time rather than the salt.',
+        SALT_EXPLAINER,
+      ],
+    },
+    {
+      id: 'cajun',
+      name: 'Cajun',
+      prep: true,
+      ingredients: [
+        MALT,
+        { name: 'Cajun spice blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
+        { ...CHILLI, amt: 1, note: 'lower here, Cajun already has cayenne' },
+        { name: 'Chicken salt', brand: 'Green Valley', amt: 1, unit: 'tsp' },
+        { name: 'Moroccan spice blend', brand: 'Green Valley', amt: 1, unit: 'tsp', off: true, note: 'unconfirmed on your list' },
+        { name: 'Iodised table salt', brand: 'Saxa', amt: 0.5, unit: 'Tbsp', note: 'lower because of the chicken salt' },
+      ],
+      notes: [
+        'Moroccan blends usually lean on cumin and warm spices like cinnamon, which can muddy Cajun\'s smoky paprika and garlic profile. Worth trying on a few strips only before committing a whole batch.',
+        SALT_EXPLAINER,
+      ],
+    },
+    {
+      id: 'portuguese',
+      name: 'Portuguese',
+      prep: true,
+      ingredients: [
+        MALT,
+        { name: 'Portuguese spice blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
+        CHILLI,
+        { name: 'Iodised table salt', brand: 'Saxa', amt: 0.7, unit: 'Tbsp', note: SALT_NOTE },
+      ],
+      notes: [
+        'Portuguese (peri-peri style) blends often carry chilli already. Taste a pinch of the blend before deciding whether to keep the full amount of flakes.',
+        SALT_EXPLAINER,
+      ],
+    },
+    {
+      id: 'american-bbq',
+      name: 'American BBQ',
+      prep: true,
+      ingredients: [
+        MALT,
+        { name: 'American BBQ blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
+        { name: 'Lamb & Beef blend', brand: 'Green Valley', amt: 1.5, unit: 'tsp' },
+        CHILLI,
+        { name: 'Iodised table salt', brand: 'Saxa', amt: 0.6, unit: 'Tbsp', note: 'lower again, BBQ blends are usually salty' },
+      ],
+      notes: [
+        'BBQ blends usually contain sugar as well as salt, which can leave the surface a little tacky. Give it good airflow.',
+        SALT_EXPLAINER,
+      ],
+    },
+  ];
+
+  const STORAGE_KEY = 'biltong-state-v1';
+  const recipeSelect = document.getElementById('recipe');
   const weightInput = document.getElementById('weight');
+  const list = document.getElementById('ingredients');
+
+  function loadState() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  const state = loadState();
+  state.ticks = state.ticks || {};
+
+  function currentRecipe() {
+    return RECIPES.find((r) => r.id === recipeSelect.value) || RECIPES[0];
+  }
+
+  function isTicked(recipe, ing) {
+    const saved = (state.ticks[recipe.id] || {})[ing.name];
+    return saved === undefined ? !ing.off : saved;
+  }
 
   function formatAmount(n) {
-    // Round to 2 decimal places (with epsilon correction for float error, e.g. 1.275 -> 1.28 not 1.27),
-    // then trim trailing zeros
+    // Epsilon guards float error, e.g. 1.275 -> 1.28 not 1.27
     const rounded = Math.round((n + 1e-9) * 100) / 100;
     return rounded.toFixed(2).replace(/\.?0+$/, '');
   }
 
-  function update() {
-    let weight = parseFloat(weightInput.value);
-    if (isNaN(weight) || weight < 0) weight = 0;
-    const factor = weight / BASE.weight;
-
-    document.getElementById('out-meat').textContent = weight;
-    document.getElementById('out-vinegar').textContent = formatAmount(BASE.vinegar * factor);
-    document.getElementById('out-salt').textContent = formatAmount(BASE.salt * factor);
-    document.getElementById('out-pepper').textContent = formatAmount(BASE.pepper * factor);
-    document.getElementById('out-coriander').textContent = formatAmount(BASE.coriander * factor);
-    document.getElementById('out-chili').textContent = formatAmount(BASE.chili * factor);
-    document.getElementById('out-sugar').textContent = formatAmount(BASE.sugar * factor);
+  function getWeight() {
+    const w = parseFloat(weightInput.value);
+    return isNaN(w) || w < 0 ? 0 : w;
   }
 
+  function renderIngredients() {
+    const recipe = currentRecipe();
+    list.replaceChildren();
+    recipe.ingredients.forEach((ing, i) => {
+      const li = document.createElement('li');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.id = 'ing-' + i;
+      box.checked = isTicked(recipe, ing);
+      li.classList.toggle('off', !box.checked);
+      box.addEventListener('change', () => {
+        state.ticks[recipe.id] = state.ticks[recipe.id] || {};
+        state.ticks[recipe.id][ing.name] = box.checked;
+        li.classList.toggle('off', !box.checked);
+        saveState();
+      });
+
+      const label = document.createElement('label');
+      label.htmlFor = box.id;
+      const amount = document.createElement('span');
+      amount.className = 'amount';
+      amount.dataset.base = ing.amt;
+      label.append(amount, ' ' + ing.unit + ' ' + ing.name);
+      if (ing.brand) label.append(' (' + ing.brand + ')');
+      if (ing.note) {
+        const note = document.createElement('span');
+        note.className = 'note';
+        note.textContent = ' ' + ing.note;
+        label.append(note);
+      }
+
+      li.append(box, label);
+      list.append(li);
+    });
+
+    document.getElementById('prep').hidden = !recipe.prep;
+    const notes = document.getElementById('notes');
+    notes.replaceChildren(...recipe.notes.map((text) => {
+      const li = document.createElement('li');
+      li.textContent = text;
+      return li;
+    }));
+    document.getElementById('notes-card').hidden = recipe.notes.length === 0;
+
+    updateAmounts();
+  }
+
+  function updateAmounts() {
+    const weight = getWeight();
+    const factor = weight / 1000;
+    document.getElementById('out-meat').textContent = weight;
+    list.querySelectorAll('.amount').forEach((el) => {
+      el.textContent = formatAmount(parseFloat(el.dataset.base) * factor);
+    });
+  }
+
+  RECIPES.forEach((r) => {
+    const opt = document.createElement('option');
+    opt.value = r.id;
+    opt.textContent = r.name;
+    recipeSelect.append(opt);
+  });
+  if (RECIPES.some((r) => r.id === state.recipe)) recipeSelect.value = state.recipe;
+
+  recipeSelect.addEventListener('change', () => {
+    state.recipe = recipeSelect.value;
+    saveState();
+    renderIngredients();
+  });
+  document.getElementById('reset').addEventListener('click', () => {
+    delete state.ticks[currentRecipe().id];
+    saveState();
+    renderIngredients();
+  });
   document.getElementById('inc').addEventListener('click', () => {
-    weightInput.value = (parseFloat(weightInput.value) || 0) + 50;
-    update();
+    weightInput.value = getWeight() + 50;
+    updateAmounts();
   });
   document.getElementById('dec').addEventListener('click', () => {
-    weightInput.value = Math.max(0, (parseFloat(weightInput.value) || 0) - 50);
-    update();
+    weightInput.value = Math.max(0, getWeight() - 50);
+    updateAmounts();
   });
-  weightInput.addEventListener('input', update);
+  weightInput.addEventListener('input', updateAmounts);
 
-  update();
+  renderIngredients();
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
