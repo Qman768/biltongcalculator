@@ -139,6 +139,33 @@
     margin-top: 12px;
   }
   .notes li { font-size: 0.9rem; color: #333; }
+  .variant {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .variant[hidden] { display: none; }
+  .variant span { font-weight: 700; font-size: 0.95rem; }
+  .segmented {
+    display: flex;
+    background: #2b2b2b;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .segmented button {
+    background: #2b2b2b;
+    color: #bbb;
+    border: none;
+    padding: 8px 18px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .segmented button.active {
+    background: #1a5fb4;
+    color: #fff;
+  }
   .reset {
     background: none;
     border: none;
@@ -147,13 +174,6 @@
     padding: 8px 0 0 0;
     cursor: pointer;
   }
-  .footer-note {
-    text-align: center;
-    color: #888;
-    font-size: 0.8rem;
-    margin-top: 20px;
-  }
-  a { color: #1a5fb4; }
 </style>
 </head>
 <body>
@@ -185,6 +205,11 @@
       <strong>Prep:</strong> soak the meat in a plain white vinegar bath (enough to cover), then discard that vinegar before applying the mix below.
     </div>
 
+    <div class="variant" id="variant" hidden>
+      <span id="variant-label"></span>
+      <div class="segmented" id="variant-options"></div>
+    </div>
+
     <h3>Curing spice mix</h3>
     <ul class="ingredients" id="ingredients"></ul>
     <button class="reset" id="reset">Reset ticks to default</button>
@@ -195,7 +220,6 @@
     <ul class="notes" id="notes"></ul>
   </div>
 
-  <div class="footer-note">Traditional ratios based on <a href="https://www.greedyferret.com/perfect-biltong-recipe-south-african-beef-jerky#recipe" target="_blank" rel="noopener">Greedy Ferret's Perfect Biltong Recipe</a></div>
 
 <script>
   // All amounts are per 1000 g of meat. `off: true` means unticked by default.
@@ -222,19 +246,25 @@
       id: 'italian',
       name: 'Italian',
       prep: true,
+      variant: { label: 'Pesto', options: [['wet', 'Wet'], ['dry', 'Dry']] },
       ingredients: [
         MALT,
         { name: 'Balsamic vinegar', brand: 'Mazzetti', amt: 2.5, unit: 'Tbsp', off: true, note: 'tick this and untick the malt to compare' },
         { name: 'Lamb & Beef blend', brand: 'Green Valley', amt: 1, unit: 'Tbsp' },
         { name: 'Italian herb blend', brand: 'MasterFoods', amt: 1, unit: 'Tbsp' },
-        { name: 'Pesto alla Genovese', brand: 'Barilla', amt: 1, unit: 'Tbsp', note: 'stir into the vinegar, see notes' },
-        { name: 'Vegan pesto', brand: 'Barilla', amt: 1, unit: 'Tbsp', off: true, note: 'cheese-free swap for the Genovese' },
+        { variant: 'wet', name: 'Pesto alla Genovese', brand: 'Barilla', amt: 1, unit: 'Tbsp', note: 'stir into the vinegar, see notes' },
+        { variant: 'wet', name: 'Vegan pesto', brand: 'Barilla', amt: 1, unit: 'Tbsp', off: true, note: 'cheese-free swap for the Genovese' },
+        { variant: 'dry', name: 'Dried basil', amt: 1.5, unit: 'Tbsp', note: 'the main pesto flavour' },
+        { variant: 'dry', name: 'Garlic powder', amt: 1, unit: 'tsp' },
+        { variant: 'dry', name: 'Grated parmesan, dry shaker type', amt: 1, unit: 'Tbsp', off: true, note: 'optional, see notes' },
         CHILLI,
         { name: 'Rosemary leaves', brand: 'MasterFoods', amt: 1, unit: 'tsp', off: true, note: 'my suggestion, crush them first' },
         { name: 'Iodised table salt', brand: 'Saxa', amt: 0.7, unit: 'Tbsp', note: SALT_NOTE },
       ],
       notes: [
-        'Pesto is the riskiest ingredient on your list. Its oil slows drying and can go rancid, and an oily coating is where mould gets a foothold on air-dried meat. Keep it to a small amount mixed through the vinegar (not smeared on), give this batch extra airflow, and eat it within a couple of weeks. Bin anything with fuzzy mould.',
+        { variant: 'wet', text: 'Pesto is the riskiest ingredient on your list. Its oil slows drying and can go rancid, and an oily coating is where mould gets a foothold on air-dried meat. Keep it to a small amount mixed through the vinegar (not smeared on), give this batch extra airflow, and eat it within a couple of weeks. Bin anything with fuzzy mould. Switch to Dry above for the oil-free version.' },
+        { variant: 'dry', text: 'Dry pesto gives the basil and garlic flavour without the oil. Pine nuts are left out on purpose, as they are mostly fat.' },
+        { variant: 'dry', text: 'Dry parmesan is much lower risk than the cheese in jarred pesto, but test it on a few strips first. Or skip it in the cure and dust it on the finished biltong just before eating.' },
         'Balsamic is sweeter and darker than malt, so expect a stickier surface and possibly an extra day of drying. Splitting one batch in half (malt vs balsamic) gives you the cleanest comparison.',
         SALT_EXPLAINER,
       ],
@@ -391,9 +421,39 @@
 
   const state = loadState();
   state.ticks = state.ticks || {};
+  state.variants = state.variants || {};
 
   function currentRecipe() {
     return RECIPES.find((r) => r.id === recipeSelect.value) || RECIPES[0];
+  }
+
+  function currentVariant(recipe) {
+    if (!recipe.variant) return null;
+    const saved = state.variants[recipe.id];
+    return recipe.variant.options.some(([id]) => id === saved) ? saved : recipe.variant.options[0][0];
+  }
+
+  function inVariant(item, variant) {
+    return !item.variant || item.variant === variant;
+  }
+
+  function renderVariant(recipe) {
+    const wrap = document.getElementById('variant');
+    wrap.hidden = !recipe.variant;
+    if (!recipe.variant) return;
+    const active = currentVariant(recipe);
+    document.getElementById('variant-label').textContent = recipe.variant.label;
+    document.getElementById('variant-options').replaceChildren(...recipe.variant.options.map(([id, label]) => {
+      const btn = document.createElement('button');
+      btn.textContent = label;
+      btn.classList.toggle('active', id === active);
+      btn.addEventListener('click', () => {
+        state.variants[recipe.id] = id;
+        saveState();
+        renderIngredients();
+      });
+      return btn;
+    }));
   }
 
   function isTicked(recipe, ing) {
@@ -414,8 +474,10 @@
 
   function renderIngredients() {
     const recipe = currentRecipe();
+    const variant = currentVariant(recipe);
+    renderVariant(recipe);
     list.replaceChildren();
-    recipe.ingredients.forEach((ing, i) => {
+    recipe.ingredients.filter((ing) => inVariant(ing, variant)).forEach((ing, i) => {
       const li = document.createElement('li');
       const box = document.createElement('input');
       box.type = 'checkbox';
@@ -448,13 +510,13 @@
     });
 
     document.getElementById('prep').hidden = !recipe.prep;
-    const notes = document.getElementById('notes');
-    notes.replaceChildren(...recipe.notes.map((text) => {
+    const visibleNotes = recipe.notes.filter((n) => typeof n === 'string' || inVariant(n, variant));
+    document.getElementById('notes').replaceChildren(...visibleNotes.map((n) => {
       const li = document.createElement('li');
-      li.textContent = text;
+      li.textContent = typeof n === 'string' ? n : n.text;
       return li;
     }));
-    document.getElementById('notes-card').hidden = recipe.notes.length === 0;
+    document.getElementById('notes-card').hidden = visibleNotes.length === 0;
 
     updateAmounts();
   }
