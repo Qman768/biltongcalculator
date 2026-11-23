@@ -22,6 +22,7 @@
     padding-bottom: 40px;
     min-height: 100vh;
   }
+  [hidden] { display: none !important; }
   .card {
     background: #fff;
     border-radius: 14px;
@@ -61,6 +62,12 @@
     color: #fff;
     max-width: 60%;
   }
+  .rank-note {
+    color: #555;
+    font-size: 0.85rem;
+    margin-top: 8px;
+  }
+  .rank-note + .row { margin-top: 14px; }
   .stepper {
     display: flex;
     align-items: center;
@@ -95,6 +102,24 @@
     -webkit-appearance: none;
     margin: 0;
   }
+  .tabs {
+    display: flex;
+    background: #2b2b2b;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .tabs button {
+    flex: 1;
+    background: #2b2b2b;
+    color: #bbb;
+    border: none;
+    padding: 11px 6px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tabs button.active { background: #1a5fb4; color: #fff; }
   ul {
     margin: 0;
     padding-left: 20px;
@@ -165,7 +190,7 @@
     background: #1a5fb4;
     color: #fff;
   }
-  .reset {
+  .link-btn {
     background: none;
     border: none;
     color: #1a5fb4;
@@ -173,6 +198,105 @@
     padding: 8px 0 0 0;
     cursor: pointer;
   }
+  .link-btn.danger { color: #b42318; }
+  .btn {
+    background: #1a5fb4;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 14px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn.secondary { background: #e4e9f0; color: #1a1a1a; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .field { margin-top: 14px; }
+  .field > label { display: block; font-weight: 700; font-size: 0.95rem; margin-bottom: 6px; }
+  .field input[type="text"],
+  .field input[type="date"],
+  .field input[type="number"],
+  textarea {
+    width: 100%;
+    font: inherit;
+    font-size: 0.95rem;
+    padding: 9px 10px;
+    border: 1px solid #ccd3dc;
+    border-radius: 8px;
+    background: #fff;
+    color: #1a1a1a;
+  }
+  textarea { min-height: 64px; resize: vertical; }
+  .field-pair { display: flex; gap: 12px; }
+  .field-pair .field { flex: 1; min-width: 0; }
+  .slider-block { margin-top: 16px; }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .slider-head strong { font-size: 0.95rem; }
+  .slider-value { font-size: 0.85rem; color: #1a5fb4; font-weight: 600; text-align: right; }
+  .slider-value.neutral { color: #2e7d32; }
+  input[type="range"] { width: 100%; margin: 8px 0 2px 0; accent-color: #1a5fb4; }
+  .slider-ends {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: #777;
+  }
+  .hint { font-size: 0.8rem; color: #777; margin-top: 4px; }
+  .stars { display: flex; gap: 4px; }
+  .stars button {
+    background: none;
+    border: none;
+    font-size: 1.7rem;
+    line-height: 1;
+    color: #ccd3dc;
+    padding: 0 2px;
+    cursor: pointer;
+  }
+  .stars button.on { color: #e0a100; }
+  .proposal {
+    background: #fff6e5;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 16px;
+    font-size: 0.9rem;
+  }
+  .proposal ul { margin-top: 6px; }
+  .proposal li { margin-bottom: 4px; }
+  .review {
+    border-top: 1px solid #e6e9ee;
+    padding-top: 12px;
+    margin-top: 12px;
+  }
+  .review:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }
+  .review-meta { font-size: 0.85rem; color: #555; }
+  .review-stars { color: #e0a100; letter-spacing: 1px; }
+  .review p { margin: 6px 0; font-size: 0.92rem; }
+  .review details { font-size: 0.88rem; margin-top: 6px; }
+  .review details ul { margin-top: 6px; }
+  .tag {
+    display: inline-block;
+    background: #eef3fa;
+    color: #1a5fb4;
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 0.8rem;
+    margin: 2px 4px 2px 0;
+  }
+  .version {
+    border-left: 3px solid #ccd3dc;
+    padding: 2px 0 2px 12px;
+    margin-bottom: 14px;
+  }
+  .version.mine { border-left-color: #1a5fb4; }
+  .version-head { font-size: 0.85rem; color: #555; }
+  .version-head strong { color: #1a1a1a; }
+  .version p { margin: 4px 0 0 0; font-size: 0.92rem; }
+  .empty { color: #777; font-size: 0.92rem; }
 </style>
 </head>
 <body>
@@ -182,6 +306,7 @@
       <label for="recipe">Recipe</label>
       <select id="recipe"></select>
     </div>
+    <div class="rank-note" id="rank-note"></div>
     <div class="row">
       <label for="weight">How much does your meat weigh (grams)?</label>
       <div class="stepper">
@@ -192,56 +317,207 @@
     </div>
   </div>
 
-  <div class="card">
-    <h2>Ingredients</h2>
+  <div class="tabs" id="tabs">
+    <button data-tab="recipe" class="active">Recipe</button>
+    <button data-tab="reviews">Reviews</button>
+    <button data-tab="history">History</button>
+  </div>
 
-    <h3>Meat</h3>
-    <ul>
-      <li><span class="amount" id="out-meat">1000</span> g Beef (silverside or topside/rump)</li>
-    </ul>
+  <section id="tab-recipe">
+    <div class="card">
+      <h2>Ingredients <span class="note" id="version-badge"></span></h2>
 
-    <div class="prep" id="prep" hidden>
-      <strong>Prep:</strong> soak the meat in a vinegar bath (white or brown, enough to cover) for 30 to 60 minutes, then discard that vinegar before applying the mix below.
+      <h3>Meat</h3>
+      <ul>
+        <li><span class="amount" id="out-meat">1000</span> g Beef (silverside or topside/rump)</li>
+      </ul>
+
+      <div class="prep" id="prep" hidden>
+        <strong>Prep:</strong> soak the meat in a vinegar bath (white or brown, enough to cover) for 30 to 60 minutes, then discard that vinegar before applying the mix below.
+      </div>
+
+      <div id="switches"></div>
+
+      <h3>Curing spice mix</h3>
+      <ul class="ingredients" id="ingredients"></ul>
+      <button class="link-btn" id="reset">Reset ticks to default</button>
     </div>
 
-    <div id="switches"></div>
+    <div class="card" id="notes-card" hidden>
+      <h2>Notes</h2>
+      <ul class="notes" id="notes"></ul>
+    </div>
+  </section>
 
-    <h3>Curing spice mix</h3>
-    <ul class="ingredients" id="ingredients"></ul>
-    <button class="reset" id="reset">Reset ticks to default</button>
-  </div>
+  <section id="tab-reviews" hidden>
+    <div class="card">
+      <h2>Review a batch</h2>
+      <div class="hint">Records what you used (your current ticks and switches) and how it turned out.</div>
 
-  <div class="card" id="notes-card" hidden>
-    <h2>Notes</h2>
-    <ul class="notes" id="notes"></ul>
-  </div>
+      <div class="field-pair">
+        <div class="field">
+          <label for="rv-date">Batch date</label>
+          <input type="date" id="rv-date">
+        </div>
+        <div class="field">
+          <label for="rv-weight">Meat (g)</label>
+          <input type="number" id="rv-weight" inputmode="numeric" min="0">
+        </div>
+      </div>
+      <div class="field">
+        <label for="rv-who">Reviewer</label>
+        <input type="text" id="rv-who" value="Me" maxlength="40">
+      </div>
 
+      <div id="sliders"></div>
+
+      <div class="field">
+        <label>Overall</label>
+        <div class="stars" id="stars"></div>
+      </div>
+      <div class="field">
+        <label for="rv-liked">What I liked</label>
+        <textarea id="rv-liked" maxlength="1000"></textarea>
+      </div>
+      <div class="field">
+        <label for="rv-disliked">What I didn't like</label>
+        <textarea id="rv-disliked" maxlength="1000"></textarea>
+      </div>
+
+      <div class="proposal" id="proposal" hidden>
+        <strong>Applying this review will change the recipe:</strong>
+        <ul id="proposal-list"></ul>
+        <div class="hint">If several people review the same batch, only apply changes once.</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn" id="save-apply" hidden>Save and apply changes</button>
+        <button class="btn" id="save-only">Save review</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Past reviews</h2>
+      <div id="review-list"></div>
+    </div>
+  </section>
+
+  <section id="tab-history" hidden>
+    <div class="card">
+      <h2>Version history</h2>
+      <div id="history-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>Backup</h2>
+      <div class="hint">Your reviews and review-based changes are saved on this phone only. Copy a backup now and then, and avoid clearing this site's data in Chrome.</div>
+      <div class="btn-row">
+        <button class="btn secondary" id="backup-copy">Copy backup</button>
+        <button class="btn secondary" id="backup-restore">Restore from box</button>
+      </div>
+      <div class="field">
+        <textarea id="backup-text" placeholder="Backup text appears here. To restore, paste a backup here and tap Restore."></textarea>
+      </div>
+      <div class="hint" id="backup-status"></div>
+    </div>
+  </section>
 
 <script>
   // All amounts are per 1000 g of meat. `off: true` means unticked by default.
-  const MALT = { name: 'Malt vinegar', brand: "Cornwell's", amt: 2.5, unit: 'Tbsp' };
-  const CHILLI = { name: 'Chilli flakes', brand: 'MasterFoods', amt: 1.5, unit: 'tsp' };
+  // `role` decides which review slider adjusts the ingredient (default: flavour).
+  const MALT = { name: 'Malt vinegar', brand: "Cornwell's", amt: 2.5, unit: 'Tbsp', role: 'vinegar' };
+  const CHILLI = { name: 'Chilli flakes', brand: 'MasterFoods', amt: 1.5, unit: 'tsp', role: 'heat' };
   const CORIANDER = { name: 'Coriander seed', amt: 2, unit: 'tsp', off: true, note: 'optional, toasted and crushed, for a more classic biltong taste' };
+  const CHICKEN_SALT = { name: 'Chicken salt', brand: 'Green Valley', amt: 1, unit: 'tsp', role: 'salt' };
   const SALT_NOTE = 'fine salt, reduced to allow for salt in the blends';
+  const salt = (amt, note = SALT_NOTE) => ({ name: 'Iodised table salt', brand: 'Saxa', amt, unit: 'Tbsp', role: 'salt', note });
   const SALT_EXPLAINER = 'Salt: these recipes use fine table salt, which packs roughly 12% more salt per spoon than the coarse salt in Traditional, and most blends (and chicken salt) contain salt too. Amounts are set to land near your Traditional level (about 1.45%). Check the ingredient list on each bag: if salt is listed first, drop the table salt a little.';
+  const FIRST_VERSION = { date: '2026-11-23', text: 'First version: preliminary ratios from your master list.' };
+  const CORIANDER_ADDED = { date: '2026-11-23', text: 'Added optional coriander seed (2 tsp per kg, unticked by default).' };
 
+  // Listed in recommended prep order
   const RECIPES = [
     {
       id: 'traditional',
       name: 'Traditional',
+      why: 'Your baseline recipe.',
       ingredients: [
-        { name: 'Brown (malt) or cider vinegar', amt: 2.5, unit: 'Tbsp' },
-        { name: 'Coarse salt', amt: 0.903125, unit: 'Tbsp', note: 'about 1.45% of the meat weight' },
+        { name: 'Brown (malt) or cider vinegar', amt: 2.5, unit: 'Tbsp', role: 'vinegar' },
+        { name: 'Coarse salt', amt: 0.903125, unit: 'Tbsp', role: 'salt', note: 'about 1.45% of the meat weight' },
         { name: 'Ground black pepper', amt: 1, unit: 'tsp' },
         { name: 'Coriander seed', amt: 1, unit: 'Tbsp' },
-        { name: 'Chilli flakes', amt: 1.5, unit: 'tsp' },
-        { name: 'Brown sugar', amt: 0.75, unit: 'Tbsp', note: 'optional' },
+        { name: 'Chilli flakes', amt: 1.5, unit: 'tsp', role: 'heat' },
+        { name: 'Brown sugar', amt: 0.75, unit: 'Tbsp', role: 'other', note: 'optional' },
       ],
       notes: [],
+      history: [
+        { date: '2026-08-23', text: 'First version, from the original online recipe. Per kg: 2.5 Tbsp vinegar, 1.25 Tbsp coarse salt (2%), 1 tsp black pepper, 1 Tbsp coriander seed, 0.75 Tbsp brown sugar (optional).' },
+        { date: '2026-09-12', text: 'Coarse salt cut 15% (1.25 to 1.06 Tbsp per kg). Last batch was too salty.' },
+        { date: '2026-09-21', text: 'Coarse salt cut another 15% (1.06 to 0.9 Tbsp per kg).' },
+        { date: '2026-09-21', text: 'Added chilli flakes, 1.5 tsp per kg.' },
+      ],
+    },
+    {
+      id: 'moroccan',
+      name: 'Moroccan',
+      why: 'Most likely to succeed, as cumin and coriander build on biltong\'s own flavour.',
+      prep: true,
+      ingredients: [
+        MALT,
+        { name: 'Moroccan spice blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
+        { name: 'Ground sumac', amt: 1.5, unit: 'tsp' },
+        { ...CHILLI, amt: 1, note: 'lower here, the chilli paste adds heat' },
+        { name: 'Crushed chilli paste', brand: 'Woolworths', amt: 1, unit: 'tsp', role: 'heat', note: 'wet paste, stir into the vinegar' },
+        CORIANDER,
+        salt(0.7),
+      ],
+      notes: [
+        'Moroccan and sumac are a classic pairing, so this is probably your safest bet of the new lot.',
+        SALT_EXPLAINER,
+      ],
+      history: [FIRST_VERSION, CORIANDER_ADDED],
+    },
+    {
+      id: 'portuguese',
+      name: 'Portuguese',
+      why: 'Punchy peri-peri style with low risk.',
+      prep: true,
+      ingredients: [
+        MALT,
+        { name: 'Portuguese spice blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
+        CHILLI,
+        CORIANDER,
+        salt(0.7),
+      ],
+      notes: [
+        'Portuguese (peri-peri style) blends often carry chilli already. Taste a pinch of the blend before deciding whether to keep the full amount of flakes.',
+        SALT_EXPLAINER,
+      ],
+      history: [FIRST_VERSION, CORIANDER_ADDED],
+    },
+    {
+      id: 'satay',
+      name: 'Satay',
+      why: 'The biggest gamble and the most to learn. A good one to test the coriander on.',
+      prep: true,
+      ingredients: [
+        MALT,
+        { name: 'Satay seasoning', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
+        CHICKEN_SALT,
+        { ...CHILLI, amt: 1, off: true, note: 'not on your list, tick for a chilli version' },
+        CORIANDER,
+        salt(0.5, 'lower because of the chicken salt'),
+      ],
+      notes: [
+        'Satay seasonings usually contain peanut and sugar (check the label). Peanut fat can turn stale over a few weeks, so eat this batch on the earlier side.',
+        SALT_EXPLAINER,
+      ],
+      history: [FIRST_VERSION, CORIANDER_ADDED],
     },
     {
       id: 'italian',
       name: 'Italian',
+      why: 'Tests the balsamic and dry pesto ideas.',
       prep: true,
       switches: [
         { key: 'vinegar', label: 'Vinegar', options: [['malt', 'Malt'], ['balsamic', 'Balsamic']] },
@@ -249,7 +525,7 @@
       ],
       ingredients: [
         { ...MALT, when: { vinegar: 'malt' } },
-        { when: { vinegar: 'balsamic' }, name: 'Balsamic vinegar', brand: 'Mazzetti', amt: 2.5, unit: 'Tbsp' },
+        { when: { vinegar: 'balsamic' }, name: 'Balsamic vinegar', brand: 'Mazzetti', amt: 2.5, unit: 'Tbsp', role: 'vinegar' },
         { name: 'Lamb & Beef blend', brand: 'Green Valley', amt: 1, unit: 'Tbsp' },
         { name: 'Italian herb blend', brand: 'MasterFoods', amt: 1, unit: 'Tbsp' },
         { when: { pesto: 'wet' }, name: 'Pesto alla Genovese', brand: 'Barilla', amt: 1, unit: 'Tbsp', note: 'stir into the vinegar, see notes' },
@@ -258,7 +534,7 @@
         { when: { pesto: 'dry' }, name: 'Garlic powder', amt: 1, unit: 'tsp' },
         CHILLI,
         { name: 'Rosemary leaves', brand: 'MasterFoods', amt: 1, unit: 'tsp', off: true, note: 'my suggestion, crush them first' },
-        { name: 'Iodised table salt', brand: 'Saxa', amt: 0.7, unit: 'Tbsp', note: SALT_NOTE },
+        salt(0.7),
       ],
       notes: [
         { when: { pesto: 'wet' }, text: 'Pesto is the riskiest ingredient on your list. Its oil slows drying and can go rancid, and an oily coating is where mould gets a foothold on air-dried meat. Keep it to a small amount mixed through the vinegar (not smeared on), give this batch extra airflow, and eat it within a couple of weeks. Bin anything with fuzzy mould. Switch to Dry above for the oil-free version.' },
@@ -266,49 +542,35 @@
         { when: { vinegar: 'balsamic' }, text: 'Balsamic is sweeter and darker than malt, so expect a stickier surface and possibly an extra day of drying. Splitting one batch in half (malt vs balsamic) gives you the cleanest comparison.' },
         SALT_EXPLAINER,
       ],
-    },
-    {
-      id: 'mexican',
-      name: 'Mexican',
-      prep: true,
-      ingredients: [
-        MALT,
-        { name: 'Mexican spice blend', brand: 'Green Valley', amt: 1, unit: 'Tbsp' },
-        { name: 'Mexican Chilli spice blend', brand: 'MasterFoods, medium', amt: 1.5, unit: 'tsp' },
-        { ...CHILLI, amt: 1, note: 'lower here, the chilli blend adds heat' },
-        { name: 'Crushed chilli paste', brand: 'Woolworths', amt: 1, unit: 'tsp', off: true, note: 'crossed out on your list' },
-        { name: 'Ground sumac', amt: 1, unit: 'tsp' },
-        { name: 'Chicken salt', brand: 'Green Valley', amt: 1, unit: 'tsp' },
-        CORIANDER,
-        { name: 'Iodised table salt', brand: 'Saxa', amt: 0.5, unit: 'Tbsp', note: 'lower again because of the chicken salt' },
-      ],
-      notes: [
-        'This one stacks the most heat sources (two chilli blends plus flakes). Untick the chilli flakes for the non-chilli-flake version; it will still have some warmth.',
-        'Sumac adds a lemony tang that plays well with the cumin in Mexican blends.',
-        SALT_EXPLAINER,
+      history: [
+        { date: '2026-11-23', text: 'First version: preliminary ratios from your master list, with wet pesto and balsamic as a tickbox swap.' },
+        { date: '2026-11-23', text: 'Added a Wet/Dry pesto switch. Dry uses dried basil (1.5 Tbsp) and garlic powder (1 tsp) per kg, plus optional dry parmesan.' },
+        { date: '2026-11-23', text: 'Removed the parmesan. Malt vs balsamic became a switch.' },
       ],
     },
     {
-      id: 'moroccan',
-      name: 'Moroccan',
+      id: 'herb-lime',
+      name: 'Herb & Lime',
+      why: 'Bright and fresh, and a good test for the coriander.',
       prep: true,
       ingredients: [
         MALT,
-        { name: 'Moroccan spice blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
-        { name: 'Ground sumac', amt: 1.5, unit: 'tsp' },
-        { ...CHILLI, amt: 1, note: 'lower here, the chilli paste adds heat' },
-        { name: 'Crushed chilli paste', brand: 'Woolworths', amt: 1, unit: 'tsp', note: 'wet paste, stir into the vinegar' },
+        { name: 'Herb & Lime blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
+        CHILLI,
+        { ...CHICKEN_SALT, off: true, note: 'crossed out on your list; if you add it back, cut the table salt to 0.5 Tbsp per kg' },
         CORIANDER,
-        { name: 'Iodised table salt', brand: 'Saxa', amt: 0.7, unit: 'Tbsp', note: SALT_NOTE },
+        salt(0.7),
       ],
       notes: [
-        'Moroccan and sumac are a classic pairing, so this is probably your safest bet of the new lot.',
+        'If the lime comes through weak once dried, increase the blend next time rather than the salt.',
         SALT_EXPLAINER,
       ],
+      history: [FIRST_VERSION, CORIANDER_ADDED],
     },
     {
       id: 'lamb-beef',
       name: 'Lamb & Beef',
+      why: 'Close to Traditional, so there is less to learn from it.',
       prep: true,
       ingredients: [
         MALT,
@@ -316,81 +578,58 @@
         { name: 'Ground sumac', amt: 1, unit: 'tsp' },
         { ...CHILLI, note: 'untick for the non-chilli version' },
         CORIANDER,
-        { name: 'Iodised table salt', brand: 'Saxa', amt: 0.7, unit: 'Tbsp', note: SALT_NOTE },
+        salt(0.7),
       ],
       notes: [SALT_EXPLAINER],
-    },
-    {
-      id: 'satay',
-      name: 'Satay',
-      prep: true,
-      ingredients: [
-        MALT,
-        { name: 'Satay seasoning', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
-        { name: 'Chicken salt', brand: 'Green Valley', amt: 1, unit: 'tsp' },
-        { ...CHILLI, amt: 1, off: true, note: 'not on your list, tick for a chilli version' },
-        CORIANDER,
-        { name: 'Iodised table salt', brand: 'Saxa', amt: 0.5, unit: 'Tbsp', note: 'lower because of the chicken salt' },
-      ],
-      notes: [
-        'Satay seasonings usually contain peanut and sugar (check the label). Peanut fat can turn stale over a few weeks, so eat this batch on the earlier side.',
-        SALT_EXPLAINER,
-      ],
-    },
-    {
-      id: 'herb-lime',
-      name: 'Herb & Lime',
-      prep: true,
-      ingredients: [
-        MALT,
-        { name: 'Herb & Lime blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
-        CHILLI,
-        { name: 'Chicken salt', brand: 'Green Valley', amt: 1, unit: 'tsp', off: true, note: 'crossed out on your list; if you add it back, cut the table salt to 0.5 Tbsp per kg' },
-        CORIANDER,
-        { name: 'Iodised table salt', brand: 'Saxa', amt: 0.7, unit: 'Tbsp', note: SALT_NOTE },
-      ],
-      notes: [
-        'If the lime comes through weak once dried, increase the blend next time rather than the salt.',
-        SALT_EXPLAINER,
-      ],
+      history: [FIRST_VERSION, CORIANDER_ADDED],
     },
     {
       id: 'cajun',
       name: 'Cajun',
+      why: 'Tasty but jerky-like. The Moroccan add-in is a side test.',
       prep: true,
       ingredients: [
         MALT,
         { name: 'Cajun spice blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
         { ...CHILLI, amt: 1, note: 'lower here, Cajun already has cayenne' },
-        { name: 'Chicken salt', brand: 'Green Valley', amt: 1, unit: 'tsp' },
+        CHICKEN_SALT,
         { name: 'Moroccan spice blend', brand: 'Green Valley', amt: 1, unit: 'tsp', off: true, note: 'unconfirmed on your list' },
         CORIANDER,
-        { name: 'Iodised table salt', brand: 'Saxa', amt: 0.5, unit: 'Tbsp', note: 'lower because of the chicken salt' },
+        salt(0.5, 'lower because of the chicken salt'),
       ],
       notes: [
         'Moroccan blends usually lean on cumin and warm spices like cinnamon, which can muddy Cajun\'s smoky paprika and garlic profile. Worth trying on a few strips only before committing a whole batch.',
         SALT_EXPLAINER,
       ],
+      history: [FIRST_VERSION, CORIANDER_ADDED],
     },
     {
-      id: 'portuguese',
-      name: 'Portuguese',
+      id: 'mexican',
+      name: 'Mexican',
+      why: 'A busy recipe. Use what you have learned about heat from earlier batches.',
       prep: true,
       ingredients: [
         MALT,
-        { name: 'Portuguese spice blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
-        CHILLI,
+        { name: 'Mexican spice blend', brand: 'Green Valley', amt: 1, unit: 'Tbsp' },
+        { name: 'Mexican Chilli spice blend', brand: 'MasterFoods, medium', amt: 1.5, unit: 'tsp', role: 'heat' },
+        { ...CHILLI, amt: 1, note: 'lower here, the chilli blend adds heat' },
+        { name: 'Crushed chilli paste', brand: 'Woolworths', amt: 1, unit: 'tsp', role: 'heat', off: true, note: 'crossed out on your list' },
+        { name: 'Ground sumac', amt: 1, unit: 'tsp' },
+        CHICKEN_SALT,
         CORIANDER,
-        { name: 'Iodised table salt', brand: 'Saxa', amt: 0.7, unit: 'Tbsp', note: SALT_NOTE },
+        salt(0.5, 'lower again because of the chicken salt'),
       ],
       notes: [
-        'Portuguese (peri-peri style) blends often carry chilli already. Taste a pinch of the blend before deciding whether to keep the full amount of flakes.',
+        'This one stacks the most heat sources (two chilli blends plus flakes). Untick the chilli flakes for the non-chilli-flake version; it will still have some warmth.',
+        'Sumac adds a lemony tang that plays well with the cumin in Mexican blends.',
         SALT_EXPLAINER,
       ],
+      history: [FIRST_VERSION, CORIANDER_ADDED],
     },
     {
       id: 'american-bbq',
       name: 'American BBQ',
+      why: 'The least distinct from jerky, so it goes last.',
       prep: true,
       ingredients: [
         MALT,
@@ -398,19 +637,30 @@
         { name: 'Lamb & Beef blend', brand: 'Green Valley', amt: 1.5, unit: 'tsp' },
         CHILLI,
         CORIANDER,
-        { name: 'Iodised table salt', brand: 'Saxa', amt: 0.6, unit: 'Tbsp', note: 'lower again, BBQ blends are usually salty' },
+        salt(0.6, 'lower again, BBQ blends are usually salty'),
       ],
       notes: [
         'BBQ blends usually contain sugar as well as salt, which can leave the surface a little tacky. Give it good airflow.',
         SALT_EXPLAINER,
       ],
+      history: [FIRST_VERSION, CORIANDER_ADDED],
     },
+  ];
+
+  // value runs from -2 (left label) to +2 (right label); factor = 1 - value * step
+  const DIMENSIONS = [
+    { key: 'salt', label: 'Salt', low: 'Not salty enough', high: 'Too salty', role: 'salt', step: 0.15 },
+    { key: 'heat', label: 'Heat', low: 'Not spicy enough', high: 'Too spicy', role: 'heat', step: 0.25 },
+    { key: 'flavour', label: 'Flavour', low: 'Too bland', high: 'Too intense', role: 'flavour', step: 0.15 },
+    { key: 'tang', label: 'Tang', low: 'Not tangy enough', high: 'Too vinegary', role: 'vinegar', step: 0.15, hint: 'Bath length also affects tang.' },
+    { key: 'texture', label: 'Texture', low: 'Too soft', high: 'Too dry', role: null, hint: 'Recorded only. Adjust drying time rather than ingredients.' },
   ];
 
   const STORAGE_KEY = 'biltong-state-v1';
   const recipeSelect = document.getElementById('recipe');
   const weightInput = document.getElementById('weight');
   const list = document.getElementById('ingredients');
+  let activeTab = 'recipe';
 
   function loadState() {
     try {
@@ -424,16 +674,46 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {}
   }
+  function normaliseState(s) {
+    s.ticks = s.ticks || {};
+    s.switches = s.switches || {};
+    s.adjustments = s.adjustments || {};
+    s.reviews = s.reviews || {};
+    return s;
+  }
 
-  const state = loadState();
-  state.ticks = state.ticks || {};
-  state.switches = state.switches || {};
+  let state = normaliseState(loadState());
 
   function currentRecipe() {
     return RECIPES.find((r) => r.id === recipeSelect.value) || RECIPES[0];
   }
 
-  // Selected option per switch, falling back to each switch's first option
+  function roleOf(ing) {
+    return ing.role || 'flavour';
+  }
+
+  function uniqueIngredients(recipe) {
+    const seen = new Set();
+    return recipe.ingredients.filter((ing) => !seen.has(ing.name) && seen.add(ing.name));
+  }
+
+  function effectiveAmt(recipe, ing) {
+    const adjustments = state.adjustments[recipe.id] || [];
+    return adjustments.reduce((amt, adj) => {
+      const change = adj.changes.find((c) => c.name === ing.name);
+      return change ? amt * change.factor : amt;
+    }, ing.amt);
+  }
+
+  // Code-authored versions plus review-based changes, oldest first
+  function versions(recipe) {
+    const fromCode = recipe.history.map((h) => ({ ...h, mine: false }));
+    const fromReviews = (state.adjustments[recipe.id] || []).map((a) => ({ date: a.date, text: a.text, mine: true, id: a.id }));
+    return [...fromCode, ...fromReviews]
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+      .map((v, i) => ({ ...v, n: i + 1 }));
+  }
+
   function currentSwitches(recipe) {
     const saved = state.switches[recipe.id] || {};
     const result = {};
@@ -446,30 +726,6 @@
 
   function matches(item, selected) {
     return !item.when || Object.entries(item.when).every(([key, val]) => selected[key] === val);
-  }
-
-  function renderSwitches(recipe, selected) {
-    document.getElementById('switches').replaceChildren(...(recipe.switches || []).map((sw) => {
-      const row = document.createElement('div');
-      row.className = 'variant';
-      const label = document.createElement('span');
-      label.textContent = sw.label;
-      const seg = document.createElement('div');
-      seg.className = 'segmented';
-      seg.append(...sw.options.map(([id, text]) => {
-        const btn = document.createElement('button');
-        btn.textContent = text;
-        btn.classList.toggle('active', id === selected[sw.key]);
-        btn.addEventListener('click', () => {
-          state.switches[recipe.id] = { ...selected, [sw.key]: id };
-          saveState();
-          renderIngredients();
-        });
-        return btn;
-      }));
-      row.append(label, seg);
-      return row;
-    }));
   }
 
   function isTicked(recipe, ing) {
@@ -488,17 +744,63 @@
     return isNaN(w) || w < 0 ? 0 : w;
   }
 
-  function renderIngredients() {
+  const pad = (n) => String(n).padStart(2, '0');
+
+  function todayISO() {
+    const d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  // Local time, so the date shown matches the phone's day
+  function localStamp() {
+    const d = new Date();
+    return todayISO() + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+
+  function formatDate(iso) {
+    const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    Object.assign(node, props);
+    node.append(...children.filter((c) => c !== null && c !== undefined));
+    return node;
+  }
+
+  function newId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  // ---------- Recipe tab ----------
+
+  function renderSwitches(recipe, selected) {
+    document.getElementById('switches').replaceChildren(...(recipe.switches || []).map((sw) => {
+      const seg = el('div', { className: 'segmented' }, ...sw.options.map(([id, text]) => {
+        const btn = el('button', { textContent: text });
+        btn.classList.toggle('active', id === selected[sw.key]);
+        btn.addEventListener('click', () => {
+          state.switches[recipe.id] = { ...selected, [sw.key]: id };
+          saveState();
+          renderRecipeTab();
+        });
+        return btn;
+      }));
+      return el('div', { className: 'variant' }, el('span', { textContent: sw.label }), seg);
+    }));
+  }
+
+  function renderRecipeTab() {
     const recipe = currentRecipe();
     const selected = currentSwitches(recipe);
     renderSwitches(recipe, selected);
+    document.getElementById('version-badge').textContent = 'v' + versions(recipe).length;
+
     list.replaceChildren();
     recipe.ingredients.filter((ing) => matches(ing, selected)).forEach((ing, i) => {
-      const li = document.createElement('li');
-      const box = document.createElement('input');
-      box.type = 'checkbox';
-      box.id = 'ing-' + i;
-      box.checked = isTicked(recipe, ing);
+      const li = el('li');
+      const box = el('input', { type: 'checkbox', id: 'ing-' + i, checked: isTicked(recipe, ing) });
       li.classList.toggle('off', !box.checked);
       box.addEventListener('change', () => {
         state.ticks[recipe.id] = state.ticks[recipe.id] || {};
@@ -507,62 +809,308 @@
         saveState();
       });
 
-      const label = document.createElement('label');
-      label.htmlFor = box.id;
-      const amount = document.createElement('span');
-      amount.className = 'amount';
-      amount.dataset.base = ing.amt;
-      label.append(amount, ' ' + ing.unit + ' ' + ing.name);
-      if (ing.brand) label.append(' (' + ing.brand + ')');
-      if (ing.note) {
-        const note = document.createElement('span');
-        note.className = 'note';
-        note.textContent = ' ' + ing.note;
-        label.append(note);
-      }
-
+      const amount = el('span', { className: 'amount' });
+      amount.dataset.base = effectiveAmt(recipe, ing);
+      const label = el('label', { htmlFor: box.id },
+        amount,
+        ' ' + ing.unit + ' ' + ing.name + (ing.brand ? ' (' + ing.brand + ')' : ''),
+        ing.note ? el('span', { className: 'note', textContent: ' ' + ing.note }) : null);
       li.append(box, label);
       list.append(li);
     });
 
     document.getElementById('prep').hidden = !recipe.prep;
     const visibleNotes = recipe.notes.filter((n) => typeof n === 'string' || matches(n, selected));
-    document.getElementById('notes').replaceChildren(...visibleNotes.map((n) => {
-      const li = document.createElement('li');
-      li.textContent = typeof n === 'string' ? n : n.text;
-      return li;
-    }));
+    document.getElementById('notes').replaceChildren(...visibleNotes.map((n) =>
+      el('li', { textContent: typeof n === 'string' ? n : n.text })));
     document.getElementById('notes-card').hidden = visibleNotes.length === 0;
 
     updateAmounts();
   }
 
   function updateAmounts() {
-    const weight = getWeight();
-    const factor = weight / 1000;
-    document.getElementById('out-meat').textContent = weight;
-    list.querySelectorAll('.amount').forEach((el) => {
-      el.textContent = formatAmount(parseFloat(el.dataset.base) * factor);
+    const factor = getWeight() / 1000;
+    document.getElementById('out-meat').textContent = getWeight();
+    list.querySelectorAll('.amount').forEach((node) => {
+      node.textContent = formatAmount(parseFloat(node.dataset.base) * factor);
     });
   }
 
-  RECIPES.forEach((r) => {
-    const opt = document.createElement('option');
-    opt.value = r.id;
-    opt.textContent = r.name;
-    recipeSelect.append(opt);
+  // ---------- Reviews tab ----------
+
+  const form = { sliders: {}, rating: 0 };
+
+  function sliderText(dim, value) {
+    if (value === 0) return 'Just right';
+    const side = value < 0 ? dim.low : dim.high;
+    return side + (Math.abs(value) === 2 ? ' (a lot)' : ' (a bit)');
+  }
+
+  function percent(factor) {
+    const p = Math.round((factor - 1) * 100);
+    return (p > 0 ? '+' : '') + p + '%';
+  }
+
+  function proposedChanges(recipe) {
+    const changes = [];
+    DIMENSIONS.forEach((dim) => {
+      const value = form.sliders[dim.key] || 0;
+      if (!dim.role || value === 0) return;
+      const factor = 1 - value * dim.step;
+      uniqueIngredients(recipe).filter((ing) => roleOf(ing) === dim.role).forEach((ing) => {
+        changes.push({ name: ing.name, unit: ing.unit, factor, dim, value, from: effectiveAmt(recipe, ing) });
+      });
+    });
+    return changes;
+  }
+
+  function renderProposal() {
+    const changes = proposedChanges(currentRecipe());
+    document.getElementById('proposal').hidden = changes.length === 0;
+    document.getElementById('save-apply').hidden = changes.length === 0;
+    document.getElementById('save-only').textContent = changes.length ? 'Save review only' : 'Save review';
+    document.getElementById('save-only').className = changes.length ? 'btn secondary' : 'btn';
+    document.getElementById('proposal-list').replaceChildren(...changes.map((c) =>
+      el('li', { textContent: c.name + ': ' + formatAmount(c.from) + ' to ' + formatAmount(c.from * c.factor) + ' ' + c.unit + ' per kg (' + percent(c.factor) + ')' })));
+  }
+
+  function renderStars() {
+    document.getElementById('stars').replaceChildren(...[1, 2, 3, 4, 5].map((n) => {
+      const btn = el('button', { textContent: '★', type: 'button' });
+      btn.setAttribute('aria-label', n + ' star' + (n > 1 ? 's' : ''));
+      btn.classList.toggle('on', n <= form.rating);
+      btn.addEventListener('click', () => {
+        form.rating = form.rating === n ? 0 : n;
+        renderStars();
+      });
+      return btn;
+    }));
+  }
+
+  function resetReviewForm() {
+    form.sliders = {};
+    form.rating = 0;
+    document.getElementById('rv-date').value = todayISO();
+    document.getElementById('rv-weight').value = getWeight();
+    document.getElementById('rv-liked').value = '';
+    document.getElementById('rv-disliked').value = '';
+
+    document.getElementById('sliders').replaceChildren(...DIMENSIONS.map((dim) => {
+      const value = el('span', { className: 'slider-value neutral', textContent: 'Just right' });
+      const range = el('input', { type: 'range', min: -2, max: 2, step: 1, value: 0 });
+      range.setAttribute('aria-label', dim.label);
+      range.addEventListener('input', () => {
+        const v = parseInt(range.value, 10);
+        form.sliders[dim.key] = v;
+        value.textContent = sliderText(dim, v);
+        value.classList.toggle('neutral', v === 0);
+        renderProposal();
+      });
+      return el('div', { className: 'slider-block' },
+        el('div', { className: 'slider-head' }, el('strong', { textContent: dim.label }), value),
+        range,
+        el('div', { className: 'slider-ends' }, el('span', { textContent: dim.low }), el('span', { textContent: dim.high })),
+        dim.hint ? el('div', { className: 'hint', textContent: dim.hint }) : null);
+    }));
+    renderStars();
+    renderProposal();
+  }
+
+  function snapshot(recipe) {
+    const selected = currentSwitches(recipe);
+    return {
+      switches: (recipe.switches || []).map((sw) => sw.label + ': ' + sw.options.find(([id]) => id === selected[sw.key])[1]),
+      items: recipe.ingredients
+        .filter((ing) => matches(ing, selected) && isTicked(recipe, ing))
+        .map((ing) => ({ name: ing.name, unit: ing.unit, perKg: effectiveAmt(recipe, ing) })),
+    };
+  }
+
+  function saveReview(apply) {
+    const recipe = currentRecipe();
+    const weight = parseFloat(document.getElementById('rv-weight').value);
+    const review = {
+      id: newId(),
+      batchDate: document.getElementById('rv-date').value || todayISO(),
+      who: document.getElementById('rv-who').value.trim() || 'Me',
+      weight: isNaN(weight) ? getWeight() : weight,
+      version: versions(recipe).length,
+      sliders: { ...form.sliders },
+      rating: form.rating,
+      liked: document.getElementById('rv-liked').value.trim(),
+      disliked: document.getElementById('rv-disliked').value.trim(),
+      used: snapshot(recipe),
+    };
+
+    const changes = apply ? proposedChanges(recipe) : [];
+    if (changes.length) {
+      const reasons = DIMENSIONS
+        .filter((d) => d.role && form.sliders[d.key])
+        .map((d) => d.label + ' ' + percent(1 - form.sliders[d.key] * d.step) + ', ' + sliderText(d, form.sliders[d.key]).toLowerCase());
+      const adjustment = {
+        id: newId(),
+        reviewId: review.id,
+        date: localStamp(),
+        text: (review.who === 'Me' ? 'From your review' : 'From ' + review.who + '\'s review') + ' of the ' + formatDate(review.batchDate) + ' batch. ' + reasons.join('. ') + '.',
+        changes: changes.map((c) => ({ name: c.name, factor: c.factor })),
+      };
+      state.adjustments[recipe.id] = [...(state.adjustments[recipe.id] || []), adjustment];
+      review.appliedVersion = versions(recipe).length;
+    }
+
+    state.reviews[recipe.id] = [...(state.reviews[recipe.id] || []), review];
+    saveState();
+    resetReviewForm();
+    renderAll();
+  }
+
+  function renderReviewList() {
+    const recipe = currentRecipe();
+    const reviews = [...(state.reviews[recipe.id] || [])].reverse();
+    const container = document.getElementById('review-list');
+    if (!reviews.length) {
+      container.replaceChildren(el('div', { className: 'empty', textContent: 'No reviews yet for ' + recipe.name + '.' }));
+      return;
+    }
+    container.replaceChildren(...reviews.map((r) => {
+      const stars = r.rating ? el('span', { className: 'review-stars', textContent: '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating) }) : null;
+      const meta = el('div', { className: 'review-meta' },
+        formatDate(r.batchDate) + ' · ' + r.who + ' · ' + r.weight + ' g · made with v' + r.version + ' ', stars);
+
+      const tags = el('div', {}, ...DIMENSIONS.filter((d) => r.sliders[d.key]).map((d) =>
+        el('span', { className: 'tag', textContent: sliderText(d, r.sliders[d.key]) })));
+      if (!tags.children.length) tags.append(el('span', { className: 'tag', textContent: 'Everything just right' }));
+
+      const factor = r.weight / 1000;
+      const used = el('details', {},
+        el('summary', { textContent: 'What was used' }),
+        r.used.switches.length ? el('div', { className: 'hint', textContent: r.used.switches.join(', ') }) : null,
+        el('ul', {}, ...r.used.items.map((it) =>
+          el('li', { textContent: formatAmount(it.perKg * factor) + ' ' + it.unit + ' ' + it.name }))));
+
+      const del = el('button', { className: 'link-btn danger', textContent: 'Delete review' });
+      del.addEventListener('click', () => {
+        if (!confirm('Delete this review? Any recipe change it made stays in History, where you can undo it.')) return;
+        state.reviews[recipe.id] = state.reviews[recipe.id].filter((x) => x.id !== r.id);
+        saveState();
+        renderAll();
+      });
+
+      return el('div', { className: 'review' },
+        meta,
+        tags,
+        r.liked ? el('p', {}, el('strong', { textContent: 'Liked: ' }), r.liked) : null,
+        r.disliked ? el('p', {}, el('strong', { textContent: 'Didn\'t like: ' }), r.disliked) : null,
+        r.appliedVersion ? el('div', { className: 'hint', textContent: 'Changes applied as v' + r.appliedVersion + '.' }) : null,
+        used,
+        del);
+    }));
+  }
+
+  // ---------- History tab ----------
+
+  function renderHistory() {
+    const recipe = currentRecipe();
+    const all = versions(recipe);
+    const lastMine = [...all].reverse().find((v) => v.mine);
+    document.getElementById('history-list').replaceChildren(...[...all].reverse().map((v) => {
+      const undo = v.mine && v === lastMine ? el('button', { className: 'link-btn danger', textContent: 'Undo this change' }) : null;
+      if (undo) {
+        undo.addEventListener('click', () => {
+          if (!confirm('Undo v' + v.n + '? The recipe goes back to how it was before this change. The review itself is kept.')) return;
+          state.adjustments[recipe.id] = state.adjustments[recipe.id].filter((a) => a.id !== v.id);
+          (state.reviews[recipe.id] || []).forEach((r) => {
+            if (r.appliedVersion === v.n) delete r.appliedVersion;
+          });
+          saveState();
+          renderAll();
+        });
+      }
+      return el('div', { className: 'version' + (v.mine ? ' mine' : '') },
+        el('div', { className: 'version-head' },
+          el('strong', { textContent: 'v' + v.n }),
+          ' · ' + formatDate(v.date) + ' · ' + (v.mine ? 'from a review' : 'recipe update')),
+        el('p', { textContent: v.text }),
+        undo);
+    }));
+  }
+
+  function setupBackup() {
+    const box = document.getElementById('backup-text');
+    const status = document.getElementById('backup-status');
+    document.getElementById('backup-copy').addEventListener('click', async () => {
+      box.value = JSON.stringify(state);
+      try {
+        await navigator.clipboard.writeText(box.value);
+        status.textContent = 'Backup copied. Paste it somewhere safe, like a note or an email to yourself.';
+      } catch (e) {
+        box.select();
+        status.textContent = 'Could not copy automatically. The backup is selected in the box, so copy it from there.';
+      }
+    });
+    document.getElementById('backup-restore').addEventListener('click', () => {
+      let restored;
+      try {
+        restored = JSON.parse(box.value);
+      } catch (e) {
+        restored = null;
+      }
+      if (!restored || typeof restored !== 'object' || Array.isArray(restored)) {
+        status.textContent = 'That does not look like a backup. Paste the full backup text into the box first.';
+        return;
+      }
+      if (!confirm('Replace everything on this phone with this backup?')) return;
+      state = normaliseState(restored);
+      saveState();
+      status.textContent = 'Backup restored.';
+      if (RECIPES.some((r) => r.id === state.recipe)) recipeSelect.value = state.recipe;
+      resetReviewForm();
+      renderAll();
+    });
+  }
+
+  // ---------- Shared ----------
+
+  function renderTop() {
+    const recipe = currentRecipe();
+    const rank = RECIPES.indexOf(recipe);
+    document.getElementById('rank-note').textContent =
+      (rank === 0 ? '' : 'Prep order ' + rank + ' of ' + (RECIPES.length - 1) + ': ') + recipe.why;
+    const reviewCount = (state.reviews[recipe.id] || []).length;
+    document.querySelector('[data-tab="reviews"]').textContent = 'Reviews' + (reviewCount ? ' (' + reviewCount + ')' : '');
+  }
+
+  function renderAll() {
+    renderTop();
+    renderRecipeTab();
+    renderReviewList();
+    renderHistory();
+  }
+
+  function showTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    ['recipe', 'reviews', 'history'].forEach((t) => {
+      document.getElementById('tab-' + t).hidden = t !== tab;
+    });
+  }
+
+  RECIPES.forEach((r, i) => {
+    recipeSelect.append(el('option', { value: r.id, textContent: i === 0 ? r.name + ' (baseline)' : i + '. ' + r.name }));
   });
   if (RECIPES.some((r) => r.id === state.recipe)) recipeSelect.value = state.recipe;
 
   recipeSelect.addEventListener('change', () => {
     state.recipe = recipeSelect.value;
     saveState();
-    renderIngredients();
+    resetReviewForm();
+    renderAll();
   });
+  document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
   document.getElementById('reset').addEventListener('click', () => {
     delete state.ticks[currentRecipe().id];
     saveState();
-    renderIngredients();
+    renderRecipeTab();
   });
   document.getElementById('inc').addEventListener('click', () => {
     weightInput.value = getWeight() + 50;
@@ -573,8 +1121,17 @@
     updateAmounts();
   });
   weightInput.addEventListener('input', updateAmounts);
+  weightInput.addEventListener('change', () => {
+    document.getElementById('rv-weight').value = getWeight();
+  });
+  document.getElementById('save-apply').addEventListener('click', () => saveReview(true));
+  document.getElementById('save-only').addEventListener('click', () => saveReview(false));
 
-  renderIngredients();
+  setupBackup();
+  resetReviewForm();
+  renderAll();
+
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
