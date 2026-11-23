@@ -297,6 +297,14 @@
   .version-head strong { color: #1a1a1a; }
   .version p { margin: 4px 0 0 0; font-size: 0.92rem; }
   .empty { color: #777; font-size: 0.92rem; }
+  .field input[type="text"]#sync-url { font-size: 0.85rem; }
+  .sync-footer {
+    text-align: center;
+    color: #888;
+    font-size: 0.8rem;
+    margin-top: 4px;
+  }
+  .sync-footer.warn { color: #b26a00; }
 </style>
 </head>
 <body>
@@ -409,8 +417,30 @@
     </div>
 
     <div class="card">
-      <h2>Backup</h2>
-      <div class="hint">Your reviews and review-based changes are saved on this phone only. Copy a backup now and then, and avoid clearing this site's data in Chrome.</div>
+      <h2>Google auto-save</h2>
+      <div id="sync-connected" hidden>
+        <div class="hint" id="sync-status"></div>
+        <div class="btn-row">
+          <button class="btn secondary" id="sync-now">Save now</button>
+          <button class="btn secondary" id="sync-pull">Restore from Google</button>
+        </div>
+        <button class="link-btn danger" id="sync-disconnect">Disconnect</button>
+      </div>
+      <div id="sync-setup">
+        <div class="hint">Paste the web app link from your Google Apps Script (it ends in /exec). After that, every change saves to your Google account automatically.</div>
+        <div class="field">
+          <input type="text" id="sync-url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="sync-connect">Connect</button>
+        </div>
+        <div class="hint" id="sync-setup-status"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Manual backup</h2>
+      <div class="hint">A copy you can paste somewhere yourself, in case you ever need it.</div>
       <div class="btn-row">
         <button class="btn secondary" id="backup-copy">Copy backup</button>
         <button class="btn secondary" id="backup-restore">Restore from box</button>
@@ -421,6 +451,8 @@
       <div class="hint" id="backup-status"></div>
     </div>
   </section>
+
+  <div class="sync-footer" id="sync-footer"></div>
 
 <script>
   // All amounts are per 1000 g of meat. `off: true` means unticked by default.
@@ -673,6 +705,7 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {}
+    markDirty();
   }
   function normaliseState(s) {
     s.ticks = s.ticks || {};
@@ -683,6 +716,194 @@
   }
 
   let state = normaliseState(loadState());
+
+  function isEmptyState(s) {
+    const count = (o) => Object.values(o || {}).reduce((n, v) => n + (Array.isArray(v) ? v.length : Object.keys(v || {}).length), 0);
+    return count(s.reviews) + count(s.adjustments) + count(s.ticks) + count(s.switches) === 0;
+  }
+
+  // ---------- Google auto-save ----------
+
+  const SYNC_URL_KEY = 'biltong-sync-url';
+  const SYNC_META_KEY = 'biltong-sync-meta';
+  const SYNC_URL_PATTERN = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+
+  function lsGet(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function lsSet(key, value) {
+    try {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    } catch (e) {}
+  }
+
+  let syncUrl = lsGet(SYNC_URL_KEY) || '';
+  let syncMeta = {};
+  try { syncMeta = JSON.parse(lsGet(SYNC_META_KEY)) || {}; } catch (e) {}
+  let syncTimer = null;
+  let syncing = false;
+  let changeSeq = 0;
+
+  function saveMeta() {
+    lsSet(SYNC_META_KEY, JSON.stringify(syncMeta));
+  }
+
+  function markDirty() {
+    changeSeq++;
+    syncMeta.dirty = true;
+    saveMeta();
+    scheduleSync(1500);
+  }
+
+  function scheduleSync(delay) {
+    clearTimeout(syncTimer);
+    if (syncUrl) syncTimer = setTimeout(pushNow, delay);
+    renderSyncStatus();
+  }
+
+  async function pushNow() {
+    clearTimeout(syncTimer);
+    if (!syncUrl || syncing) return;
+    syncing = true;
+    renderSyncStatus();
+    const seq = changeSeq;
+    const savedAt = new Date().toISOString();
+    const body = JSON.stringify({ savedAt, data: state });
+    try {
+      // keepalive lets the save finish if the app is closed mid-request (capped at 64 KB)
+      const res = await fetch(syncUrl, { method: 'POST', body, keepalive: body.length < 60000 });
+      const reply = await res.json();
+      if (!reply.ok) throw new Error('Save rejected');
+      syncMeta.lastSavedAt = savedAt;
+      syncMeta.error = false;
+      if (seq === changeSeq) syncMeta.dirty = false;
+    } catch (e) {
+      syncMeta.error = true;
+    } finally {
+      syncing = false;
+      saveMeta();
+      if (syncMeta.dirty) scheduleSync(syncMeta.error ? 60000 : 1500);
+      renderSyncStatus();
+    }
+  }
+
+  async function fetchCloud(url) {
+    const res = await fetch(url);
+    return res.json();
+  }
+
+  function formatStamp(iso) {
+    return new Date(iso).toLocaleString('en-AU', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' });
+  }
+
+  function renderSyncStatus() {
+    const footer = document.getElementById('sync-footer');
+    const status = document.getElementById('sync-status');
+    if (!footer) return;
+    document.getElementById('sync-connected').hidden = !syncUrl;
+    document.getElementById('sync-setup').hidden = !!syncUrl;
+    let text;
+    let warn = false;
+    if (!syncUrl) {
+      text = 'Not saving to Google yet. Set it up in the History tab.';
+      warn = true;
+    } else if (syncing || (syncMeta.dirty && !syncMeta.error)) {
+      text = 'Saving to Google...';
+    } else if (syncMeta.error) {
+      text = 'Could not reach Google, will retry. Your changes are safe on this phone.';
+      warn = true;
+    } else if (syncMeta.lastSavedAt) {
+      text = 'Saved to Google ' + formatStamp(syncMeta.lastSavedAt);
+    } else {
+      text = 'Connected to Google.';
+    }
+    footer.textContent = text;
+    footer.classList.toggle('warn', warn);
+    status.textContent = text;
+  }
+
+  function applyState(newState) {
+    state = normaliseState(newState);
+    saveState();
+    if (RECIPES.some((r) => r.id === state.recipe)) recipeSelect.value = state.recipe;
+    resetReviewForm();
+    renderAll();
+  }
+
+  function setupSync() {
+    const setupStatus = document.getElementById('sync-setup-status');
+    const syncStatus = document.getElementById('sync-status');
+
+    document.getElementById('sync-connect').addEventListener('click', async () => {
+      const url = document.getElementById('sync-url').value.trim();
+      if (!SYNC_URL_PATTERN.test(url)) {
+        setupStatus.textContent = 'That link does not look right. It should start with https://script.google.com/macros/s/ and end in /exec.';
+        return;
+      }
+      setupStatus.textContent = 'Checking the link...';
+      let cloud;
+      try {
+        cloud = await fetchCloud(url);
+      } catch (e) {
+        setupStatus.textContent = 'Could not reach that link. Check the deployment has "Who has access" set to Anyone.';
+        return;
+      }
+      syncUrl = url;
+      lsSet(SYNC_URL_KEY, url);
+      setupStatus.textContent = '';
+      const cloudHasData = cloud && cloud.data && typeof cloud.data === 'object' && !isEmptyState(normaliseState({ ...cloud.data }));
+      if (cloudHasData && (isEmptyState(state) || confirm(
+        'Google already has a saved copy from ' + formatStamp(cloud.savedAt) + '.\n\n' +
+        'OK: use the Google copy (replaces what is on this phone).\n' +
+        'Cancel: keep this phone\'s data and save it to Google instead.'))) {
+        applyState(cloud.data);
+        syncStatus.textContent = 'Restored your data from Google.';
+      } else {
+        markDirty();
+      }
+      renderSyncStatus();
+    });
+
+    document.getElementById('sync-now').addEventListener('click', () => {
+      syncMeta.dirty = true;
+      pushNow();
+    });
+
+    document.getElementById('sync-pull').addEventListener('click', async () => {
+      if (!confirm('Replace everything on this phone with the copy saved in Google?')) return;
+      let cloud;
+      try {
+        cloud = await fetchCloud(syncUrl);
+      } catch (e) {
+        syncStatus.textContent = 'Could not reach Google. Try again when you have signal.';
+        return;
+      }
+      if (!cloud || !cloud.data) {
+        syncStatus.textContent = 'Nothing is saved in Google yet.';
+        return;
+      }
+      applyState(cloud.data);
+    });
+
+    document.getElementById('sync-disconnect').addEventListener('click', () => {
+      if (!confirm('Stop saving to Google? Your data stays on this phone and in Google.')) return;
+      syncUrl = '';
+      lsSet(SYNC_URL_KEY, null);
+      clearTimeout(syncTimer);
+      renderSyncStatus();
+    });
+
+    window.addEventListener('online', () => {
+      if (syncMeta.dirty) pushNow();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && syncMeta.dirty) pushNow();
+    });
+
+    if (syncUrl && syncMeta.dirty) scheduleSync(1500);
+    renderSyncStatus();
+  }
 
   function currentRecipe() {
     return RECIPES.find((r) => r.id === recipeSelect.value) || RECIPES[0];
@@ -1060,12 +1281,8 @@
         return;
       }
       if (!confirm('Replace everything on this phone with this backup?')) return;
-      state = normaliseState(restored);
-      saveState();
+      applyState(restored);
       status.textContent = 'Backup restored.';
-      if (RECIPES.some((r) => r.id === state.recipe)) recipeSelect.value = state.recipe;
-      resetReviewForm();
-      renderAll();
     });
   }
 
@@ -1128,6 +1345,7 @@
   document.getElementById('save-only').addEventListener('click', () => saveReview(false));
 
   setupBackup();
+  setupSync();
   resetReviewForm();
   renderAll();
 

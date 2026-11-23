@@ -1,4 +1,4 @@
-const CACHE_NAME = 'biltong-calculator-v2';
+const CACHE_NAME = 'biltong-calculator-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -26,6 +26,10 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  // Leave Google auto-save requests alone: POSTs can't be cached, and a cached backup would be stale
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+
   // Network-first: always serve the latest version when online, so app
   // updates show up on next load. Falls back to cache only when offline.
   event.respondWith(
