@@ -726,7 +726,8 @@
 
   const SYNC_URL_KEY = 'biltong-sync-url';
   const SYNC_META_KEY = 'biltong-sync-meta';
-  const SYNC_URL_PATTERN = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+  // Accounts on a custom domain get /a/macros/<domain>/s/... instead of /macros/s/...
+  const SYNC_URL_PATTERN = /^https:\/\/script\.google\.com\/(a\/macros\/[^/\s]+|macros)\/s\/[\w-]+\/exec$/;
 
   function lsGet(key) {
     try { return localStorage.getItem(key); } catch (e) { return null; }
@@ -838,7 +839,9 @@
     document.getElementById('sync-connect').addEventListener('click', async () => {
       const url = document.getElementById('sync-url').value.trim();
       if (!SYNC_URL_PATTERN.test(url)) {
-        setupStatus.textContent = 'That link does not look right. It should start with https://script.google.com/macros/s/ and end in /exec.';
+        setupStatus.textContent = /\/(edit|dev)(\?.*)?$/.test(url)
+          ? 'That is the script editor link. In the editor, go to Deploy > Manage deployments and copy the Web app URL, which ends in /exec.'
+          : 'That link does not look right. It should start with https://script.google.com and end in /exec.';
         return;
       }
       setupStatus.textContent = 'Checking the link...';
