@@ -305,6 +305,7 @@
     margin-top: 2px;
   }
   ul.ingredients li.off .spoons { display: none; }
+  .note.swap { color: #b26a00; font-weight: 600; }
   .batch-box {
     border-top: 1px solid #e6e9ee;
     margin-top: 14px;
@@ -505,9 +506,10 @@
   const MALT = { name: 'Malt vinegar', brand: "Cornwell's", amt: 2.5, unit: 'Tbsp', role: 'vinegar' };
   const CHILLI = { name: 'Chilli flakes', brand: 'MasterFoods', amt: 1.5, unit: 'tsp', role: 'heat' };
   const CORIANDER = { name: 'Coriander seed', amt: 2, unit: 'tsp', off: true, note: 'optional, toasted and crushed, for a more classic biltong taste' };
-  const CHICKEN_SALT = { name: 'Chicken salt', brand: 'Green Valley', amt: 1, unit: 'tsp', role: 'salt' };
+  // saltEquiv: tsp of table salt that 1 tsp of this replaces (1 tsp chicken salt = 0.2 Tbsp table salt in these recipes)
+  const CHICKEN_SALT = { name: 'Chicken salt', brand: 'Green Valley', amt: 1, unit: 'tsp', role: 'salt', saltEquiv: 0.6 };
   const SALT_NOTE = 'fine salt, reduced to allow for salt in the blends';
-  const salt = (amt, note = SALT_NOTE) => ({ name: 'Iodised table salt', brand: 'Saxa', amt, unit: 'Tbsp', role: 'salt', note });
+  const salt = (amt, note = SALT_NOTE) => ({ name: 'Iodised table salt', brand: 'Saxa', amt, unit: 'Tbsp', role: 'salt', mainSalt: true, note });
   const SALT_EXPLAINER = 'Salt: these recipes use fine table salt, which packs roughly 12% more salt per spoon than the coarse salt in Traditional, and most blends (and chicken salt) contain salt too. Amounts are set to land near your Traditional level (about 1.45%). Check the ingredient list on each bag: if salt is listed first, drop the table salt a little.';
   const FIRST_VERSION = { date: '2026-11-23', text: 'First version: preliminary ratios from your master list.' };
   const CORIANDER_ADDED = { date: '2026-11-23', text: 'Added optional coriander seed (2 tsp per kg, unticked by default).' };
@@ -634,7 +636,7 @@
         MALT,
         { name: 'Herb & Lime blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
         CHILLI,
-        { ...CHICKEN_SALT, off: true, note: 'crossed out on your list; if you add it back, cut the table salt to 0.5 Tbsp per kg' },
+        { ...CHICKEN_SALT, off: true, note: 'crossed out on your list; ticking it lowers the table salt to match' },
         CORIANDER,
         salt(0.7),
       ],
@@ -1094,6 +1096,32 @@
     }));
   }
 
+  const TSP_PER = { tsp: 1, Tbsp: 3 };
+
+  // The main salt absorbs any salt-containing extra that differs from its default tick,
+  // so total salt stays steady (default-on unticked: add its salt; default-off ticked: remove it).
+  function amountWithSaltSwap(recipe, ing, selected) {
+    const base = effectiveAmt(recipe, ing);
+    if (!ing.mainSalt) return { amt: base, note: null };
+    let deltaTsp = 0;
+    const added = [];
+    const removed = [];
+    recipe.ingredients
+      .filter((o) => o.saltEquiv && matches(o, selected))
+      .forEach((o) => {
+        const ticked = isTicked(recipe, o);
+        if (ticked === !o.off) return;
+        const saltTsp = effectiveAmt(recipe, o) * TSP_PER[o.unit] * o.saltEquiv;
+        deltaTsp += ticked ? -saltTsp : saltTsp;
+        (ticked ? removed : added).push(o.name.toLowerCase());
+      });
+    if (!deltaTsp) return { amt: base, note: null };
+    const note = added.length
+      ? 'raised to make up for the unticked ' + added.join(' and ')
+      : 'lowered because ' + removed.join(' and ') + ' is ticked';
+    return { amt: Math.max(0, base + deltaTsp / TSP_PER[ing.unit]), note };
+  }
+
   function renderRecipeTab() {
     const recipe = currentRecipe();
     const selected = currentSwitches(recipe);
@@ -1108,17 +1136,19 @@
       box.addEventListener('change', () => {
         state.ticks[recipe.id] = state.ticks[recipe.id] || {};
         state.ticks[recipe.id][ing.name] = box.checked;
-        li.classList.toggle('off', !box.checked);
         saveState();
+        renderRecipeTab();
       });
 
+      const { amt, note: swapNote } = amountWithSaltSwap(recipe, ing, selected);
+      const note = swapNote || ing.note;
       const amount = el('span', { className: 'amount' });
-      amount.dataset.base = effectiveAmt(recipe, ing);
+      amount.dataset.base = amt;
       amount.dataset.unit = ing.unit;
       const label = el('label', { htmlFor: box.id },
         amount,
         ' ' + ing.unit + ' ' + ing.name + (ing.brand ? ' (' + ing.brand + ')' : ''),
-        ing.note ? el('span', { className: 'note', textContent: ' ' + ing.note }) : null,
+        note ? el('span', { className: swapNote ? 'note swap' : 'note', textContent: ' ' + note }) : null,
         el('span', { className: 'spoons' }));
       li.append(box, label);
       list.append(li);
@@ -1258,7 +1288,7 @@
       switches: (recipe.switches || []).map((sw) => sw.label + ': ' + sw.options.find(([id]) => id === selected[sw.key])[1]),
       items: recipe.ingredients
         .filter((ing) => matches(ing, selected) && isTicked(recipe, ing))
-        .map((ing) => ({ name: ing.name, brand: ing.brand, unit: ing.unit, perKg: effectiveAmt(recipe, ing) })),
+        .map((ing) => ({ name: ing.name, brand: ing.brand, unit: ing.unit, perKg: amountWithSaltSwap(recipe, ing, selected).amt })),
     };
   }
 
