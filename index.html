@@ -297,6 +297,31 @@
   .version-head strong { color: #1a1a1a; }
   .version p { margin: 4px 0 0 0; font-size: 0.92rem; }
   .empty { color: #777; font-size: 0.92rem; }
+  .spoons {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #2e7d32;
+    margin-top: 2px;
+  }
+  ul.ingredients li.off .spoons { display: none; }
+  .batch-box {
+    border-top: 1px solid #e6e9ee;
+    margin-top: 14px;
+    padding-top: 2px;
+  }
+  .field select {
+    width: 100%;
+    max-width: 100%;
+    background: #fff;
+    color: #1a1a1a;
+    border: 1px solid #ccd3dc;
+    font-weight: 500;
+    font-size: 0.95rem;
+  }
+  .field input:disabled { background: #f0f2f5; color: #555; }
+  .used-list { margin-top: 6px; }
+  .used-list li { margin-bottom: 6px; }
   .field input[type="text"]#sync-url { font-size: 0.85rem; }
   .sync-footer {
     text-align: center;
@@ -349,6 +374,17 @@
       <h3>Curing spice mix</h3>
       <ul class="ingredients" id="ingredients"></ul>
       <button class="link-btn" id="reset">Reset ticks to default</button>
+
+      <div class="batch-box">
+        <div class="field">
+          <label for="batch-note">Batch notes (optional)</label>
+          <input type="text" id="batch-note" maxlength="300" placeholder="e.g. brown vinegar bath, 45 min">
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="batch-complete">Batch complete</button>
+        </div>
+        <div class="hint" id="batch-status">Saves today's date, the meat weight and exactly what's ticked above.</div>
+      </div>
     </div>
 
     <div class="card" id="notes-card" hidden>
@@ -360,7 +396,11 @@
   <section id="tab-reviews" hidden>
     <div class="card">
       <h2>Review a batch</h2>
-      <div class="hint">Records what you used (your current ticks and switches) and how it turned out.</div>
+      <div class="field">
+        <label for="rv-batch">Which batch?</label>
+        <select id="rv-batch"></select>
+        <div class="hint">Log batches with the Batch complete button on the Recipe tab.</div>
+      </div>
 
       <div class="field-pair">
         <div class="field">
@@ -402,6 +442,11 @@
         <button class="btn" id="save-apply" hidden>Save and apply changes</button>
         <button class="btn" id="save-only">Save review</button>
       </div>
+    </div>
+
+    <div class="card">
+      <h2>Logged batches</h2>
+      <div id="batch-list"></div>
     </div>
 
     <div class="card">
@@ -712,6 +757,7 @@
     s.switches = s.switches || {};
     s.adjustments = s.adjustments || {};
     s.reviews = s.reviews || {};
+    s.batches = s.batches || {};
     return s;
   }
 
@@ -719,7 +765,7 @@
 
   function isEmptyState(s) {
     const count = (o) => Object.values(o || {}).reduce((n, v) => n + (Array.isArray(v) ? v.length : Object.keys(v || {}).length), 0);
-    return count(s.reviews) + count(s.adjustments) + count(s.ticks) + count(s.switches) === 0;
+    return count(s.reviews) + count(s.adjustments) + count(s.ticks) + count(s.switches) + count(s.batches) === 0;
   }
 
   // ---------- Google auto-save ----------
@@ -963,6 +1009,39 @@
     return rounded.toFixed(2).replace(/\.?0+$/, '');
   }
 
+  // Rounds to the nearest 1/4 tsp and splits it across a 1 Tbsp / 1 tsp / 1/2 tsp / 1/4 tsp set.
+  // Returns '' when the amount is already a single spoon in its own unit.
+  function spoonGuide(amount, unit) {
+    if (!(amount > 0)) return '';
+    const tsp = unit === 'Tbsp' ? amount * 3 : amount;
+    const quarters = Math.round(tsp * 4 + 1e-9);
+    if (quarters === 0) return 'Spoons: just a pinch';
+    const tbsp = Math.floor(quarters / 12);
+    const whole = Math.floor((quarters % 12) / 4);
+    const rest = quarters % 4;
+    const parts = [];
+    if (tbsp) parts.push(tbsp + ' Tbsp');
+    if (whole) parts.push(whole + ' tsp');
+    if (rest >= 2) parts.push('½ tsp');
+    if (rest % 2) parts.push('¼ tsp');
+    const exact = Math.abs(quarters / 4 - tsp) < 0.005;
+    const primary = formatAmount(amount) + ' ' + unit;
+    const asSpoon = { '0.5 tsp': '½ tsp', '0.25 tsp': '¼ tsp' }[primary] || primary;
+    if (exact && parts.length === 1 && parts[0] === asSpoon) return '';
+    return 'Spoons: ' + (exact ? '' : 'about ') + parts.join(' + ');
+  }
+
+  function usedList(used, weight) {
+    const factor = weight / 1000;
+    return el('ul', { className: 'used-list' }, ...used.items.map((it) => {
+      const amt = it.perKg * factor;
+      const guide = spoonGuide(amt, it.unit);
+      return el('li', {},
+        formatAmount(amt) + ' ' + it.unit + ' ' + it.name + (it.brand ? ' (' + it.brand + ')' : ''),
+        guide ? el('span', { className: 'spoons', textContent: guide }) : null);
+    }));
+  }
+
   function getWeight() {
     const w = parseFloat(weightInput.value);
     return isNaN(w) || w < 0 ? 0 : w;
@@ -1035,10 +1114,12 @@
 
       const amount = el('span', { className: 'amount' });
       amount.dataset.base = effectiveAmt(recipe, ing);
+      amount.dataset.unit = ing.unit;
       const label = el('label', { htmlFor: box.id },
         amount,
         ' ' + ing.unit + ' ' + ing.name + (ing.brand ? ' (' + ing.brand + ')' : ''),
-        ing.note ? el('span', { className: 'note', textContent: ' ' + ing.note }) : null);
+        ing.note ? el('span', { className: 'note', textContent: ' ' + ing.note }) : null,
+        el('span', { className: 'spoons' }));
       li.append(box, label);
       list.append(li);
     });
@@ -1055,9 +1136,41 @@
   function updateAmounts() {
     const factor = getWeight() / 1000;
     document.getElementById('out-meat').textContent = getWeight();
-    list.querySelectorAll('.amount').forEach((node) => {
-      node.textContent = formatAmount(parseFloat(node.dataset.base) * factor);
+    list.querySelectorAll('li').forEach((li) => {
+      const amountNode = li.querySelector('.amount');
+      const spoonsNode = li.querySelector('.spoons');
+      const amt = parseFloat(amountNode.dataset.base) * factor;
+      amountNode.textContent = formatAmount(amt);
+      spoonsNode.textContent = spoonGuide(amt, amountNode.dataset.unit);
+      spoonsNode.hidden = !spoonsNode.textContent;
     });
+  }
+
+  function completeBatch() {
+    const recipe = currentRecipe();
+    const status = document.getElementById('batch-status');
+    const weight = getWeight();
+    if (!weight) {
+      status.textContent = 'Enter the meat weight first.';
+      return;
+    }
+    const noteInput = document.getElementById('batch-note');
+    const batch = {
+      id: newId(),
+      date: todayISO(),
+      madeAt: localStamp(),
+      weight,
+      version: versions(recipe).length,
+      note: noteInput.value.trim(),
+      used: snapshot(recipe),
+    };
+    state.batches[recipe.id] = [...(state.batches[recipe.id] || []), batch];
+    saveState();
+    noteInput.value = '';
+    renderAll();
+    populateBatchSelect(true);
+    status.textContent = 'Saved: ' + weight + ' g of ' + recipe.name + ' (v' + batch.version + ') on ' + formatDate(batch.date) +
+      '. Review it in the Reviews tab once it has dried.';
   }
 
   // ---------- Reviews tab ----------
@@ -1114,8 +1227,7 @@
   function resetReviewForm() {
     form.sliders = {};
     form.rating = 0;
-    document.getElementById('rv-date').value = todayISO();
-    document.getElementById('rv-weight').value = getWeight();
+    populateBatchSelect(true);
     document.getElementById('rv-liked').value = '';
     document.getElementById('rv-disliked').value = '';
 
@@ -1146,24 +1258,70 @@
       switches: (recipe.switches || []).map((sw) => sw.label + ': ' + sw.options.find(([id]) => id === selected[sw.key])[1]),
       items: recipe.ingredients
         .filter((ing) => matches(ing, selected) && isTicked(recipe, ing))
-        .map((ing) => ({ name: ing.name, unit: ing.unit, perKg: effectiveAmt(recipe, ing) })),
+        .map((ing) => ({ name: ing.name, brand: ing.brand, unit: ing.unit, perKg: effectiveAmt(recipe, ing) })),
     };
+  }
+
+  function recipeBatches(recipe) {
+    return state.batches[recipe.id] || [];
+  }
+
+  function reviewsOfBatch(recipe, batch) {
+    return (state.reviews[recipe.id] || []).filter((r) => r.batchId === batch.id);
+  }
+
+  function selectedBatch() {
+    const id = document.getElementById('rv-batch').value;
+    return recipeBatches(currentRecipe()).find((b) => b.id === id) || null;
+  }
+
+  // Keeps the current choice when it still exists, unless asked to pick the default
+  // (the newest batch nobody has reviewed yet, then the newest batch)
+  function populateBatchSelect(pickDefault) {
+    const recipe = currentRecipe();
+    const select = document.getElementById('rv-batch');
+    const previous = select.value;
+    const batches = [...recipeBatches(recipe)].reverse();
+    select.replaceChildren(
+      ...batches.map((b) => {
+        const count = reviewsOfBatch(recipe, b).length;
+        return el('option', {
+          value: b.id,
+          textContent: formatDate(b.date) + ' · ' + b.weight + ' g · v' + b.version + (count ? ' · reviewed' : ' · not reviewed'),
+        });
+      }),
+      el('option', { value: '', textContent: 'Not logged (use the current recipe)' }));
+    const fallback = (batches.find((b) => !reviewsOfBatch(recipe, b).length) || batches[0] || { id: '' }).id;
+    const keep = !pickDefault && [...select.options].some((o) => o.value === previous);
+    select.value = keep ? previous : fallback;
+    applyBatchSelection();
+  }
+
+  function applyBatchSelection() {
+    const batch = selectedBatch();
+    const date = document.getElementById('rv-date');
+    const weight = document.getElementById('rv-weight');
+    date.disabled = weight.disabled = !!batch;
+    date.value = batch ? batch.date : todayISO();
+    weight.value = batch ? batch.weight : getWeight();
   }
 
   function saveReview(apply) {
     const recipe = currentRecipe();
+    const batch = selectedBatch();
     const weight = parseFloat(document.getElementById('rv-weight').value);
     const review = {
       id: newId(),
-      batchDate: document.getElementById('rv-date').value || todayISO(),
+      batchId: batch ? batch.id : null,
+      batchDate: batch ? batch.date : document.getElementById('rv-date').value || todayISO(),
       who: document.getElementById('rv-who').value.trim() || 'Me',
-      weight: isNaN(weight) ? getWeight() : weight,
-      version: versions(recipe).length,
+      weight: batch ? batch.weight : isNaN(weight) ? getWeight() : weight,
+      version: batch ? batch.version : versions(recipe).length,
       sliders: { ...form.sliders },
       rating: form.rating,
       liked: document.getElementById('rv-liked').value.trim(),
       disliked: document.getElementById('rv-disliked').value.trim(),
-      used: snapshot(recipe),
+      used: batch ? batch.used : snapshot(recipe),
     };
 
     const changes = apply ? proposedChanges(recipe) : [];
@@ -1205,12 +1363,10 @@
         el('span', { className: 'tag', textContent: sliderText(d, r.sliders[d.key]) })));
       if (!tags.children.length) tags.append(el('span', { className: 'tag', textContent: 'Everything just right' }));
 
-      const factor = r.weight / 1000;
       const used = el('details', {},
-        el('summary', { textContent: 'What was used' }),
+        el('summary', { textContent: r.batchId ? 'What was used (logged batch)' : 'What was used (recipe at review time)' }),
         r.used.switches.length ? el('div', { className: 'hint', textContent: r.used.switches.join(', ') }) : null,
-        el('ul', {}, ...r.used.items.map((it) =>
-          el('li', { textContent: formatAmount(it.perKg * factor) + ' ' + it.unit + ' ' + it.name }))));
+        usedList(r.used, r.weight));
 
       const del = el('button', { className: 'link-btn danger', textContent: 'Delete review' });
       del.addEventListener('click', () => {
@@ -1228,6 +1384,50 @@
         r.appliedVersion ? el('div', { className: 'hint', textContent: 'Changes applied as v' + r.appliedVersion + '.' }) : null,
         used,
         del);
+    }));
+  }
+
+  function renderBatchList() {
+    const recipe = currentRecipe();
+    const batches = [...recipeBatches(recipe)].reverse();
+    const container = document.getElementById('batch-list');
+    if (!batches.length) {
+      container.replaceChildren(el('div', { className: 'empty', textContent: 'No batches logged yet. Tap Batch complete on the Recipe tab after you make one.' }));
+      return;
+    }
+    container.replaceChildren(...batches.map((b) => {
+      const reviews = reviewsOfBatch(recipe, b);
+      const rated = reviews.filter((r) => r.rating);
+      const avg = rated.length ? Math.round(rated.reduce((n, r) => n + r.rating, 0) / rated.length) : 0;
+      const statusText = reviews.length
+        ? reviews.length + ' review' + (reviews.length > 1 ? 's' : '') + (avg ? ' · ' + '★'.repeat(avg) : '')
+        : 'Not reviewed yet';
+
+      const review = el('button', { className: 'link-btn', textContent: 'Review this batch' });
+      review.addEventListener('click', () => {
+        document.getElementById('rv-batch').value = b.id;
+        applyBatchSelection();
+        document.getElementById('rv-batch').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      const del = el('button', { className: 'link-btn danger', textContent: 'Delete batch' });
+      del.addEventListener('click', () => {
+        if (!confirm('Delete this batch record? Any reviews of it are kept.')) return;
+        state.batches[recipe.id] = recipeBatches(recipe).filter((x) => x.id !== b.id);
+        saveState();
+        renderAll();
+      });
+
+      return el('div', { className: 'review' },
+        el('div', { className: 'review-meta' },
+          el('strong', { textContent: formatDate(b.date) }),
+          ' · ' + b.weight + ' g · v' + b.version + ' '),
+        el('span', { className: 'tag', textContent: statusText }),
+        b.note ? el('p', {}, el('strong', { textContent: 'Notes: ' }), b.note) : null,
+        el('details', {},
+          el('summary', { textContent: 'What you used' }),
+          b.used.switches.length ? el('div', { className: 'hint', textContent: b.used.switches.join(', ') }) : null,
+          usedList(b.used, b.weight)),
+        el('div', { className: 'btn-row', style: 'margin-top:4px;gap:18px' }, review, del));
     }));
   }
 
@@ -1303,6 +1503,8 @@
   function renderAll() {
     renderTop();
     renderRecipeTab();
+    populateBatchSelect(false);
+    renderBatchList();
     renderReviewList();
     renderHistory();
   }
@@ -1342,8 +1544,10 @@
   });
   weightInput.addEventListener('input', updateAmounts);
   weightInput.addEventListener('change', () => {
-    document.getElementById('rv-weight').value = getWeight();
+    if (!selectedBatch()) document.getElementById('rv-weight').value = getWeight();
   });
+  document.getElementById('rv-batch').addEventListener('change', applyBatchSelection);
+  document.getElementById('batch-complete').addEventListener('click', completeBatch);
   document.getElementById('save-apply').addEventListener('click', () => saveReview(true));
   document.getElementById('save-only').addEventListener('click', () => saveReview(false));
 
