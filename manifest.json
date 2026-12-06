@@ -3,7 +3,7 @@
   "short_name": "Biltong",
   "description": "Scale biltong curing spice ratios to your meat weight",
   "start_url": "./index.html",
-  "scope": "./",
+  "scope": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f6f3ee",
