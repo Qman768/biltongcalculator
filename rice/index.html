@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2b2b2b">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Rice Calculator</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #f4f4f4;
+    color: #1a1a1a;
+    padding: 16px;
+    padding-bottom: 40px;
+    min-height: 100vh;
+  }
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  h2 { font-size: 1.15rem; margin: 0 0 10px 0; }
+  .label { font-weight: 700; font-size: 1rem; margin: 0 0 8px 0; }
+  .section + .section { margin-top: 18px; }
+  .segmented {
+    display: flex;
+    background: #2b2b2b;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .segmented button {
+    flex: 1;
+    background: #2b2b2b;
+    color: #bbb;
+    border: none;
+    padding: 11px 6px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .segmented button.active { background: #1a5fb4; color: #fff; }
+  .types {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .types button {
+    background: #eef1f5;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    padding: 10px 8px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #1a1a1a;
+    cursor: pointer;
+    text-align: left;
+  }
+  .types button.active { border-color: #1a5fb4; background: #e3edf9; color: #1a5fb4; }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .row .label { flex: 1; margin: 0; }
+  .stepper {
+    display: flex;
+    align-items: center;
+    background: #2b2b2b;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .stepper button {
+    background: #2b2b2b;
+    color: #fff;
+    border: none;
+    width: 44px;
+    height: 40px;
+    font-size: 1.3rem;
+    cursor: pointer;
+  }
+  .stepper button:active { background: #444; }
+  .stepper input {
+    width: 70px;
+    height: 40px;
+    border: none;
+    text-align: center;
+    font-size: 1.05rem;
+    background: #3a3a3a;
+    color: #fff;
+    font-weight: 600;
+    -moz-appearance: textfield;
+  }
+  .stepper input::-webkit-outer-spin-button,
+  .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .result { text-align: center; }
+  .result .small { color: #555; font-size: 0.9rem; }
+  .water {
+    font-size: 2.6rem;
+    font-weight: 800;
+    color: #1a5fb4;
+    margin: 4px 0;
+    line-height: 1.1;
+  }
+  .ratio { font-size: 0.85rem; color: #666; margin-top: 8px; }
+  .ratio.adjusted { color: #b26a00; font-weight: 600; }
+  ol { margin: 0; padding-left: 20px; }
+  ol li { margin-bottom: 8px; line-height: 1.45; }
+  .type-note {
+    background: #eef3fa;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    margin-top: 12px;
+  }
+  .feedback {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .feedback button {
+    background: #eef1f5;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 2px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #1a1a1a;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .feedback button.perfect { background: #e3f3e5; color: #2e7d32; }
+  .feedback button:active { filter: brightness(0.92); }
+  .scope { margin-top: 12px; }
+  .scope .segmented button { padding: 8px 4px; font-size: 0.85rem; }
+  .hint { font-size: 0.82rem; color: #666; margin-top: 8px; }
+  .status { font-size: 0.9rem; color: #2e7d32; font-weight: 600; margin-top: 10px; }
+  .link-btn {
+    background: none;
+    border: none;
+    color: #1a5fb4;
+    font-size: 0.85rem;
+    padding: 8px 0 0 0;
+    cursor: pointer;
+  }
+  .link-btn.danger { color: #b42318; }
+  .history-item {
+    border-left: 3px solid #ccd3dc;
+    padding: 2px 0 2px 12px;
+    margin-bottom: 12px;
+    font-size: 0.9rem;
+  }
+  .history-item.change { border-left-color: #1a5fb4; }
+  .history-meta { font-size: 0.8rem; color: #666; }
+  .empty { color: #777; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="section">
+      <div class="label">How are you cooking it?</div>
+      <div class="segmented" id="methods"></div>
+    </div>
+    <div class="section">
+      <div class="label">Type of rice</div>
+      <div class="types" id="types"></div>
+    </div>
+    <div class="section row">
+      <label class="label" for="rice">Dry rice (grams)</label>
+      <div class="stepper">
+        <button id="dec" aria-label="Less rice">&minus;</button>
+        <input id="rice" type="number" inputmode="numeric" min="0" step="25" value="300">
+        <button id="inc" aria-label="More rice">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card result">
+    <div class="small">Add</div>
+    <div class="water" id="water">0 ml</div>
+    <div class="small" id="water-sub"></div>
+    <div class="ratio" id="ratio"></div>
+  </div>
+
+  <div class="card">
+    <h2>Method</h2>
+    <ol id="steps"></ol>
+    <div class="type-note" id="type-note"></div>
+  </div>
+
+  <div class="card">
+    <h2>How did it turn out?</h2>
+    <div class="feedback" id="feedback"></div>
+    <div class="scope">
+      <div class="segmented" id="scope"></div>
+    </div>
+    <div class="hint" id="scope-hint"></div>
+    <div class="status" id="status" hidden></div>
+    <button class="link-btn" id="undo" hidden>Undo</button>
+  </div>
+
+  <div class="card">
+    <h2>Your adjustments</h2>
+    <div id="adjust-summary"></div>
+    <div id="history"></div>
+  </div>
+
+<script>
+  // Water per gram of dry, rinsed rice (1 g water = 1 ml). Starting points from typical
+  // volume ratios converted at roughly 190 to 205 g of dry rice per 240 ml cup.
+  const TYPES = [
+    { id: 'jasmine', name: 'Jasmine', cooker: 1.4, stove: 1.6, simmer: 12, note: 'Fragrant and a little sticky. It turns gluey quickly if over-watered, so err on the drier side.' },
+    { id: 'long', name: 'White long grain', cooker: 1.6, stove: 1.9, simmer: 15, note: 'Fluffy, separate grains.' },
+    { id: 'basmati', name: 'Basmati', cooker: 1.6, stove: 1.8, simmer: 12, note: 'Long, separate grains. Rinse well to stop it clumping. If you soak it first, drain it well and expect to need a little less water.' },
+    { id: 'medium', name: 'Medium grain (Calrose)', cooker: 1.45, stove: 1.7, simmer: 15, note: 'Everyday Australian rice, like SunRice Calrose. Soft and slightly sticky.' },
+    { id: 'short', name: 'Short grain (sushi)', cooker: 1.3, stove: 1.5, simmer: 15, note: 'Sticky, for sushi and Japanese dishes. Rinse until the water runs clear.' },
+    { id: 'brown', name: 'Brown rice', cooker: 2.1, stove: 2.4, simmer: 35, note: 'Needs much more water and time. Use the brown rice setting if your cooker has one.' },
+  ];
+  const METHODS = [
+    { id: 'cooker', name: 'Rice cooker', placeName: 'the rice cooker' },
+    { id: 'stove', name: 'Stovetop', placeName: 'the stovetop' },
+  ];
+  const RESULTS = [
+    { key: 'hard', label: 'Too hard', pct: 0.10, text: 'too hard' },
+    { key: 'firm', label: 'Bit firm', pct: 0.05, text: 'a bit firm' },
+    { key: 'perfect', label: 'Perfect', pct: 0, text: 'perfect' },
+    { key: 'soft', label: 'Bit soft', pct: -0.05, text: 'a bit soft' },
+    { key: 'mushy', label: 'Too mushy', pct: -0.10, text: 'too mushy' },
+  ];
+  const GRAMS_PER_SERVE = 75;
+  const STORAGE_KEY = 'rice-state-v1';
+
+  function loadState() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  const state = loadState();
+  state.method = METHODS.some((m) => m.id === state.method) ? state.method : 'cooker';
+  state.type = TYPES.some((t) => t.id === state.type) ? state.type : 'jasmine';
+  state.rice = state.rice > 0 ? state.rice : 300;
+  state.scope = state.scope === 'all' ? 'all' : 'type';
+  state.factors = state.factors || {};  // { cooker: { all: 1.05, jasmine: 0.95 }, stove: {...} }
+  state.history = state.history || [];
+
+  const riceInput = document.getElementById('rice');
+  riceInput.value = state.rice;
+
+  const pad = (n) => String(n).padStart(2, '0');
+  function localStamp() {
+    const d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function formatStamp(stamp) {
+    const [date, time] = stamp.split('T');
+    const [y, m, d] = date.split('-').map(Number);
+    const [hh, mm] = time.split(':').map(Number);
+    return new Date(y, m - 1, d, hh, mm).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  }
+  function percent(f) {
+    const p = Math.round((f - 1) * 100);
+    return (p > 0 ? '+' : '') + p + '%';
+  }
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    Object.assign(node, props);
+    node.append(...children.filter((c) => c !== null && c !== undefined));
+    return node;
+  }
+
+  const currentType = () => TYPES.find((t) => t.id === state.type);
+  const currentMethod = () => METHODS.find((m) => m.id === state.method);
+  const factor = (method, key) => (state.factors[method] || {})[key] || 1;
+
+  function ratio(method, type) {
+    return type[method] * factor(method, 'all') * factor(method, type.id);
+  }
+
+  function getRice() {
+    const g = parseFloat(riceInput.value);
+    return isNaN(g) || g < 0 ? 0 : g;
+  }
+
+  function renderChoices() {
+    document.getElementById('methods').replaceChildren(...METHODS.map((m) => {
+      const b = el('button', { textContent: m.name });
+      b.classList.toggle('active', m.id === state.method);
+      b.addEventListener('click', () => { state.method = m.id; saveState(); render(); });
+      return b;
+    }));
+    document.getElementById('types').replaceChildren(...TYPES.map((t) => {
+      const b = el('button', { textContent: t.name });
+      b.classList.toggle('active', t.id === state.type);
+      b.addEventListener('click', () => { state.type = t.id; saveState(); render(); });
+      return b;
+    }));
+  }
+
+  function renderResult() {
+    const type = currentType();
+    const method = state.method;
+    const r = ratio(method, type);
+    const rice = getRice();
+    const water = Math.round((rice * r) / 5) * 5;
+    document.getElementById('water').textContent = water + ' ml';
+    const serves = Math.round((rice / GRAMS_PER_SERVE) * 2) / 2;
+    document.getElementById('water-sub').textContent =
+      'of water (or weigh ' + water + ' g)' + (serves >= 0.5 ? ' · serves about ' + serves : '');
+
+    const adjust = r / type[method];
+    const ratioEl = document.getElementById('ratio');
+    ratioEl.textContent = r.toFixed(2) + ' ml per g of rice' +
+      (Math.abs(adjust - 1) > 0.001 ? ' · ' + percent(adjust) + ' from your adjustments' : ' · starting ratio');
+    ratioEl.classList.toggle('adjusted', Math.abs(adjust - 1) > 0.001);
+
+    const steps = method === 'cooker'
+      ? [
+          'Rinse the rice in a sieve until the water runs mostly clear, then drain well.',
+          'Put the rice and ' + water + ' ml of water in the cooker and level it out.',
+          'Cook on the ' + (type.id === 'brown' ? 'brown rice' : 'white rice') + ' setting.',
+          'When it switches to warm, keep the lid closed for 10 minutes, then fluff it up.',
+        ]
+      : [
+          'Rinse the rice in a sieve until the water runs mostly clear, then drain well.',
+          'Put the rice and ' + water + ' ml of water in a pot with a tight-fitting lid. Bring it to the boil, uncovered.',
+          'As soon as it boils, put the lid on and turn the heat to the lowest setting. Cook for ' + type.simmer + ' minutes without lifting the lid.',
+          'Take it off the heat and leave the lid on for 10 minutes, then fluff it up.',
+        ];
+    document.getElementById('steps').replaceChildren(...steps.map((s) => el('li', { textContent: s })));
+    document.getElementById('type-note').textContent = type.note;
+  }
+
+  function renderFeedback() {
+    document.getElementById('feedback').replaceChildren(...RESULTS.map((res) => {
+      const b = el('button', { textContent: res.label, className: res.key === 'perfect' ? 'perfect' : '' });
+      b.addEventListener('click', () => recordResult(res));
+      return b;
+    }));
+    const type = currentType();
+    const method = currentMethod();
+    document.getElementById('scope').replaceChildren(...[['type', type.name + ' only'], ['all', 'All rice']].map(([id, text]) => {
+      const b = el('button', { textContent: text });
+      b.classList.toggle('active', id === state.scope);
+      b.addEventListener('click', () => { state.scope = id; saveState(); renderFeedback(); });
+      return b;
+    }));
+    document.getElementById('scope-hint').textContent = state.scope === 'all'
+      ? 'Changes apply to every rice type on ' + method.placeName + '. Good if your cooker always runs wet or dry.'
+      : 'Changes apply to ' + type.name.toLowerCase() + ' on ' + method.placeName + ' only.';
+  }
+
+  function recordResult(res) {
+    const type = currentType();
+    const method = currentMethod();
+    const scopeKey = state.scope === 'all' ? 'all' : type.id;
+    const entry = { id: Date.now().toString(36), date: localStamp(), method: method.id, type: type.id, scope: scopeKey, result: res.key, pct: res.pct, rice: getRice() };
+    if (res.pct) {
+      state.factors[method.id] = state.factors[method.id] || {};
+      state.factors[method.id][scopeKey] = Math.round(factor(method.id, scopeKey) * (1 + res.pct) * 10000) / 10000;
+    }
+    state.history.push(entry);
+    saveState();
+
+    const status = document.getElementById('status');
+    status.hidden = false;
+    status.textContent = res.pct
+      ? 'Got it. Water ' + (res.pct > 0 ? 'increased' : 'reduced') + ' ' + Math.abs(res.pct * 100) + '% for ' +
+        (scopeKey === 'all' ? 'all rice' : type.name.toLowerCase()) + ' on ' + method.placeName + '.'
+      : 'Nice. Logged as perfect, no change made.';
+    document.getElementById('undo').hidden = false;
+    render();
+  }
+
+  function undoLast() {
+    const entry = state.history.pop();
+    if (!entry) return;
+    if (entry.pct) {
+      const f = factor(entry.method, entry.scope) / (1 + entry.pct);
+      state.factors[entry.method][entry.scope] = Math.round(f * 10000) / 10000;
+    }
+    saveState();
+    document.getElementById('status').hidden = true;
+    document.getElementById('undo').hidden = true;
+    render();
+  }
+
+  function resetFactor(method, key) {
+    if (!state.factors[method]) return;
+    delete state.factors[method][key];
+    saveState();
+    render();
+  }
+
+  function renderAdjustments() {
+    const type = currentType();
+    const method = currentMethod();
+    const summary = [];
+    const all = factor(method.id, 'all');
+    const own = factor(method.id, type.id);
+    const line = (text, key) => {
+      const reset = el('button', { className: 'link-btn danger', textContent: 'Reset', style: 'padding:0 0 0 10px' });
+      reset.addEventListener('click', () => {
+        if (confirm('Reset this adjustment back to the starting amount?')) resetFactor(method.id, key);
+      });
+      return el('div', { style: 'margin-bottom:6px;font-size:0.92rem' }, text, reset);
+    };
+    if (Math.abs(own - 1) > 0.001) summary.push(line(type.name + ' on ' + method.placeName + ': ' + percent(own), type.id));
+    if (Math.abs(all - 1) > 0.001) summary.push(line('All rice on ' + method.placeName + ': ' + percent(all), 'all'));
+    if (!summary.length) summary.push(el('div', { className: 'empty', textContent: 'No adjustments for ' + type.name.toLowerCase() + ' on ' + method.placeName + ' yet. Using the starting ratio.' }));
+    document.getElementById('adjust-summary').replaceChildren(...summary);
+
+    const recent = [...state.history].reverse().slice(0, 15);
+    const list = recent.map((h) => {
+      const t = TYPES.find((x) => x.id === h.type);
+      const m = METHODS.find((x) => x.id === h.method);
+      const res = RESULTS.find((x) => x.key === h.result);
+      const change = h.pct ? 'Water ' + (h.pct > 0 ? '+' : '') + Math.round(h.pct * 100) + '% for ' + (h.scope === 'all' ? 'all rice' : t.name.toLowerCase()) : 'No change';
+      return el('div', { className: 'history-item' + (h.pct ? ' change' : '') },
+        el('div', { className: 'history-meta', textContent: formatStamp(h.date) + ' · ' + m.name + ' · ' + t.name + (h.rice ? ' · ' + h.rice + ' g' : '') }),
+        el('div', { textContent: 'Turned out ' + res.text + '. ' + change + '.' }));
+    });
+    document.getElementById('history').replaceChildren(
+      ...(list.length ? [el('div', { className: 'label', style: 'margin-top:14px;font-size:0.95rem', textContent: 'Recent cooks' }), ...list] : []));
+  }
+
+  function render() {
+    renderChoices();
+    renderResult();
+    renderFeedback();
+    renderAdjustments();
+  }
+
+  document.getElementById('inc').addEventListener('click', () => {
+    riceInput.value = getRice() + 25;
+    state.rice = getRice(); saveState(); renderResult();
+  });
+  document.getElementById('dec').addEventListener('click', () => {
+    riceInput.value = Math.max(0, getRice() - 25);
+    state.rice = getRice(); saveState(); renderResult();
+  });
+  riceInput.addEventListener('input', () => { state.rice = getRice(); saveState(); renderResult(); });
+  document.getElementById('undo').addEventListener('click', undoLast);
+
+  render();
+
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('../service-worker.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
