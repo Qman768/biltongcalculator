@@ -1,12 +1,12 @@
-const CACHE_NAME = 'biltong-calculator-v3';
+const CACHE_NAME = 'biltong-calculator-v4';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-192.png',
-  './icons/icon-maskable-512.png',
+  './icons/biltong-192.png',
+  './icons/biltong-512.png',
+  './icons/biltong-maskable-192.png',
+  './icons/biltong-maskable-512.png',
 ];
 
 self.addEventListener('install', (event) => {

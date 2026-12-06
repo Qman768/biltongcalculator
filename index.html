@@ -3,204 +3,213 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#2b2b2b">
+<meta name="theme-color" content="#7a2e1d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Biltong Calculator</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/biltong-192.png">
+<link rel="apple-touch-icon" href="icons/biltong-192.png">
 <style>
+  :root {
+    --accent: #7a2e1d;
+    --accent-soft: #f4e7e2;
+    --ok: #2e7d32;
+    --warn: #b26a00;
+    --bg: #f6f3ee;
+    --line: #ece6dd;
+  }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
     margin: 0;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: #f4f4f4;
+    background: var(--bg);
     color: #1a1a1a;
-    padding: 16px;
-    padding-bottom: 40px;
     min-height: 100vh;
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
   }
   [hidden] { display: none !important; }
-  .card {
+
+  /* Header */
+  .top {
+    background: var(--accent);
+    color: #fff;
+    padding: calc(18px + env(safe-area-inset-top)) 18px 16px;
+  }
+  .top .eyebrow { font-size: 0.75rem; opacity: 0.8; letter-spacing: 0.05em; text-transform: uppercase; }
+  .top .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+  .top .name { font-size: 1.6rem; font-weight: 800; line-height: 1.15; }
+  .change {
+    position: relative;
+    flex-shrink: 0;
+    background: rgba(255,255,255,0.16);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .change select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    font-size: 1rem;
+  }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .badge { background: rgba(255,255,255,0.16); border-radius: 20px; padding: 3px 10px; font-size: 0.78rem; }
+  .top .why { font-size: 0.85rem; opacity: 0.85; margin-top: 8px; line-height: 1.4; }
+
+  .content { padding: 4px 12px 12px; }
+
+  /* Steps */
+  .step, .card {
     background: #fff;
     border-radius: 14px;
-    padding: 18px 20px;
-    margin-bottom: 16px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    padding: 16px;
+    margin-top: 12px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
   }
-  h2 {
-    font-size: 1.15rem;
-    margin: 0 0 10px 0;
-    font-weight: 700;
-  }
-  h3 {
-    font-size: 0.95rem;
-    margin: 16px 0 8px 0;
-    font-weight: 700;
-    color: #333;
-  }
-  .row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .row + .row { margin-top: 14px; }
-  .row label {
-    flex: 1;
-    font-weight: 700;
-    font-size: 1rem;
-  }
-  select {
-    font-size: 1rem;
-    font-weight: 600;
-    padding: 9px 12px;
-    border-radius: 8px;
-    border: none;
-    background: #2b2b2b;
+  .step-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--accent);
     color: #fff;
-    max-width: 60%;
-  }
-  .rank-note {
-    color: #555;
+    font-weight: 700;
     font-size: 0.85rem;
-    margin-top: 8px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
   }
-  .rank-note + .row { margin-top: 14px; }
-  .stepper {
-    display: flex;
-    align-items: center;
-    background: #2b2b2b;
-    border-radius: 8px;
-    overflow: hidden;
+  .step-title { font-weight: 700; font-size: 1.02rem; }
+  .optional {
+    margin-left: auto;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-radius: 20px;
+    padding: 2px 10px;
+    font-size: 0.75rem;
+    font-weight: 700;
   }
-  .stepper button {
-    background: #2b2b2b;
-    color: #fff;
-    border: none;
-    width: 44px;
-    height: 40px;
-    font-size: 1.3rem;
+  .weigh { display: flex; align-items: center; justify-content: center; gap: 16px; }
+  .weigh button {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: #fff;
+    color: var(--accent);
+    font-size: 1.4rem;
+    font-weight: 700;
     cursor: pointer;
-    user-select: none;
+    flex-shrink: 0;
   }
-  .stepper button:active { background: #444; }
-  .stepper input {
-    width: 70px;
-    height: 40px;
+  .weigh button:active { background: var(--accent-soft); }
+  .weigh .val { display: flex; align-items: baseline; gap: 4px; }
+  .weigh input {
+    width: 4.2ch;
     border: none;
+    border-bottom: 2px dashed transparent;
+    background: none;
     text-align: center;
-    font-size: 1.05rem;
-    background: #3a3a3a;
-    color: #fff;
-    font-weight: 600;
+    font: inherit;
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: #1a1a1a;
+    padding: 0;
     -moz-appearance: textfield;
   }
-  .stepper input::-webkit-outer-spin-button,
-  .stepper input::-webkit-inner-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
-  .tabs {
-    display: flex;
-    background: #2b2b2b;
-    border-radius: 10px;
-    overflow: hidden;
-    margin-bottom: 16px;
-  }
-  .tabs button {
-    flex: 1;
-    background: #2b2b2b;
-    color: #bbb;
-    border: none;
-    padding: 11px 6px;
-    font-size: 0.95rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .tabs button.active { background: #1a5fb4; color: #fff; }
-  ul {
-    margin: 0;
-    padding-left: 20px;
-  }
-  ul.ingredients {
-    list-style: none;
-    padding-left: 0;
-  }
-  ul.ingredients li {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    margin-bottom: 4px;
-    padding: 6px 0;
-  }
-  ul.ingredients input[type="checkbox"] {
-    width: 20px;
-    height: 20px;
-    margin: 1px 0 0 0;
-    flex-shrink: 0;
-    accent-color: #1a5fb4;
-  }
-  ul.ingredients label { flex: 1; line-height: 1.4; }
-  ul.ingredients li.off label {
-    opacity: 0.4;
-    text-decoration: line-through;
-  }
+  .weigh input:focus { outline: none; border-bottom-color: var(--accent); }
+  .weigh input::-webkit-outer-spin-button,
+  .weigh input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .weigh small { font-size: 1rem; color: #777; font-weight: 600; }
+  .meat-note { text-align: center; font-size: 0.82rem; color: #888; margin-top: 8px; }
+  .bath { font-size: 0.92rem; color: #444; line-height: 1.5; }
+
+  /* Ingredient rows */
+  ul { margin: 0; padding-left: 20px; }
   li { margin-bottom: 8px; line-height: 1.4; }
-  .amount {
-    font-weight: 700;
-    color: #1a5fb4;
-  }
-  .note {
-    color: #666;
-    font-size: 0.85em;
-  }
-  .prep {
-    background: #eef3fa;
-    border-radius: 8px;
-    padding: 10px 12px;
-    font-size: 0.9rem;
-    margin-top: 12px;
-  }
-  .notes li { font-size: 0.9rem; color: #333; }
-  .variant {
+  ul.ingredients { list-style: none; padding: 0; margin: 0; }
+  ul.ingredients li {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-top: 14px;
+    padding: 11px 0;
+    margin: 0;
+    border-top: 1px solid var(--line);
   }
-  .variant span { font-weight: 700; font-size: 0.95rem; min-width: 64px; }
-  .segmented {
-    display: flex;
-    background: #2b2b2b;
-    border-radius: 8px;
-    overflow: hidden;
+  ul.ingredients li:first-child { border-top: none; }
+  ul.ingredients input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    border-radius: 6px;
+    border: 2px solid #c9c2b8;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
   }
+  ul.ingredients input[type="checkbox"]:checked { background: var(--ok); border-color: var(--ok); }
+  ul.ingredients input[type="checkbox"]:checked::after { content: '\2713'; color: #fff; font-size: 15px; font-weight: 700; }
+  ul.ingredients .name { flex: 1; font-weight: 600; line-height: 1.25; cursor: pointer; }
+  ul.ingredients .name small { display: block; font-weight: 400; color: #888; font-size: 0.75rem; margin-top: 2px; }
+  ul.ingredients .name small.swap { color: var(--warn); font-weight: 600; }
+  ul.ingredients .spoon { text-align: right; font-weight: 800; color: var(--accent); font-size: 0.95rem; white-space: nowrap; cursor: pointer; }
+  ul.ingredients .spoon small { display: block; font-weight: 500; color: #999; font-size: 0.7rem; margin-top: 2px; }
+  ul.ingredients li.off { opacity: 0.4; }
+  ul.ingredients li.off .name { text-decoration: line-through; }
+
+  .variant { display: flex; align-items: center; gap: 12px; margin: 0 0 12px 0; }
+  .variant span { font-weight: 700; font-size: 0.9rem; min-width: 64px; }
+  .segmented { display: flex; background: #2b2b2b; border-radius: 8px; overflow: hidden; }
   .segmented button {
     background: #2b2b2b;
     color: #bbb;
     border: none;
     padding: 8px 18px;
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     font-weight: 600;
     cursor: pointer;
   }
-  .segmented button.active {
-    background: #1a5fb4;
+  .segmented button.active { background: var(--accent); color: #fff; }
+
+  .done-btn {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+    padding: 15px;
+    border: none;
+    border-radius: 12px;
+    background: var(--ok);
     color: #fff;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
   }
+  .done-btn:active { filter: brightness(0.92); }
+  .mini { font-size: 0.8rem; color: #888; text-align: center; margin-top: 8px; line-height: 1.4; }
+
+  /* Shared bits used by Reviews and History */
+  h2 { font-size: 1.1rem; margin: 0 0 10px 0; font-weight: 700; }
+  .note { color: #666; font-size: 0.85em; }
+  .notes li { font-size: 0.9rem; color: #333; }
   .link-btn {
     background: none;
     border: none;
-    color: #1a5fb4;
+    color: var(--accent);
     font-size: 0.85rem;
     padding: 8px 0 0 0;
     cursor: pointer;
   }
   .link-btn.danger { color: #b42318; }
   .btn {
-    background: #1a5fb4;
+    background: var(--accent);
     color: #fff;
     border: none;
     border-radius: 8px;
@@ -209,7 +218,7 @@
     font-weight: 600;
     cursor: pointer;
   }
-  .btn.secondary { background: #e4e9f0; color: #1a1a1a; }
+  .btn.secondary { background: #ece6dd; color: #1a1a1a; }
   .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
   .field { margin-top: 14px; }
   .field > label { display: block; font-weight: 700; font-size: 0.95rem; margin-bottom: 6px; }
@@ -221,31 +230,33 @@
     font: inherit;
     font-size: 0.95rem;
     padding: 9px 10px;
-    border: 1px solid #ccd3dc;
+    border: 1px solid #d8d0c5;
     border-radius: 8px;
     background: #fff;
     color: #1a1a1a;
   }
   textarea { min-height: 64px; resize: vertical; }
+  .field select {
+    width: 100%;
+    font-size: 0.95rem;
+    font-weight: 500;
+    padding: 9px 10px;
+    border-radius: 8px;
+    border: 1px solid #d8d0c5;
+    background: #fff;
+    color: #1a1a1a;
+  }
+  .field input:disabled { background: #f2eee8; color: #555; }
+  .field input[type="text"]#sync-url { font-size: 0.85rem; }
   .field-pair { display: flex; gap: 12px; }
   .field-pair .field { flex: 1; min-width: 0; }
   .slider-block { margin-top: 16px; }
-  .slider-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
-  }
+  .slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .slider-head strong { font-size: 0.95rem; }
-  .slider-value { font-size: 0.85rem; color: #1a5fb4; font-weight: 600; text-align: right; }
-  .slider-value.neutral { color: #2e7d32; }
-  input[type="range"] { width: 100%; margin: 8px 0 2px 0; accent-color: #1a5fb4; }
-  .slider-ends {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.78rem;
-    color: #777;
-  }
+  .slider-value { font-size: 0.85rem; color: var(--accent); font-weight: 600; text-align: right; }
+  .slider-value.neutral { color: var(--ok); }
+  input[type="range"] { width: 100%; margin: 8px 0 2px 0; accent-color: var(--accent); }
+  .slider-ends { display: flex; justify-content: space-between; font-size: 0.78rem; color: #777; }
   .hint { font-size: 0.8rem; color: #777; margin-top: 4px; }
   .stars { display: flex; gap: 4px; }
   .stars button {
@@ -253,25 +264,15 @@
     border: none;
     font-size: 1.7rem;
     line-height: 1;
-    color: #ccd3dc;
+    color: #d8d0c5;
     padding: 0 2px;
     cursor: pointer;
   }
   .stars button.on { color: #e0a100; }
-  .proposal {
-    background: #fff6e5;
-    border-radius: 8px;
-    padding: 10px 12px;
-    margin-top: 16px;
-    font-size: 0.9rem;
-  }
+  .proposal { background: #fff6e5; border-radius: 8px; padding: 10px 12px; margin-top: 16px; font-size: 0.9rem; }
   .proposal ul { margin-top: 6px; }
   .proposal li { margin-bottom: 4px; }
-  .review {
-    border-top: 1px solid #e6e9ee;
-    padding-top: 12px;
-    margin-top: 12px;
-  }
+  .review { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
   .review:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }
   .review-meta { font-size: 0.85rem; color: #555; }
   .review-stars { color: #e0a100; letter-spacing: 1px; }
@@ -280,112 +281,95 @@
   .review details ul { margin-top: 6px; }
   .tag {
     display: inline-block;
-    background: #eef3fa;
-    color: #1a5fb4;
+    background: var(--accent-soft);
+    color: var(--accent);
     border-radius: 6px;
     padding: 2px 7px;
     font-size: 0.8rem;
     margin: 2px 4px 2px 0;
   }
-  .version {
-    border-left: 3px solid #ccd3dc;
-    padding: 2px 0 2px 12px;
-    margin-bottom: 14px;
-  }
-  .version.mine { border-left-color: #1a5fb4; }
+  .version { border-left: 3px solid #d8d0c5; padding: 2px 0 2px 12px; margin-bottom: 14px; }
+  .version.mine { border-left-color: var(--accent); }
   .version-head { font-size: 0.85rem; color: #555; }
   .version-head strong { color: #1a1a1a; }
   .version p { margin: 4px 0 0 0; font-size: 0.92rem; }
   .empty { color: #777; font-size: 0.92rem; }
-  .spoons {
-    display: block;
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: #2e7d32;
-    margin-top: 2px;
-  }
-  ul.ingredients li.off .spoons { display: none; }
-  .note.swap { color: #b26a00; font-weight: 600; }
-  .batch-box {
-    border-top: 1px solid #e6e9ee;
-    margin-top: 14px;
-    padding-top: 2px;
-  }
-  .field select {
-    width: 100%;
-    max-width: 100%;
-    background: #fff;
-    color: #1a1a1a;
-    border: 1px solid #ccd3dc;
-    font-weight: 500;
-    font-size: 0.95rem;
-  }
-  .field input:disabled { background: #f0f2f5; color: #555; }
+  .spoons { display: block; font-size: 0.82rem; font-weight: 600; color: var(--ok); margin-top: 2px; }
   .used-list { margin-top: 6px; }
   .used-list li { margin-bottom: 6px; }
-  .field input[type="text"]#sync-url { font-size: 0.85rem; }
-  .sync-footer {
-    text-align: center;
-    color: #888;
-    font-size: 0.8rem;
-    margin-top: 4px;
+  .sync-footer { text-align: center; color: #888; font-size: 0.8rem; margin: 14px 8px 4px; }
+  .sync-footer.warn { color: var(--warn); }
+
+  /* Bottom tab bar */
+  .tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    background: #fff;
+    border-top: 1px solid #e5e0d8;
+    padding-bottom: env(safe-area-inset-bottom);
+    z-index: 10;
   }
-  .sync-footer.warn { color: #b26a00; }
+  .tabbar button {
+    flex: 1;
+    background: none;
+    border: none;
+    padding: 9px 0 11px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #888;
+    cursor: pointer;
+  }
+  .tabbar button.active { color: var(--accent); }
+  .tabbar .ico { display: block; font-size: 1.15rem; margin-bottom: 2px; }
 </style>
 </head>
 <body>
 
-  <div class="card">
-    <div class="row">
-      <label for="recipe">Recipe</label>
-      <select id="recipe"></select>
+  <header class="top">
+    <div class="eyebrow">Recipe</div>
+    <div class="title-row">
+      <div class="name" id="recipe-name"></div>
+      <label class="change">Change &#9662;<select id="recipe" aria-label="Choose a recipe"></select></label>
     </div>
-    <div class="rank-note" id="rank-note"></div>
-    <div class="row">
-      <label for="weight">How much does your meat weigh (grams)?</label>
-      <div class="stepper">
-        <button id="dec" aria-label="Decrease">&minus;</button>
-        <input id="weight" type="number" inputmode="numeric" value="1000" min="0" step="50">
-        <button id="inc" aria-label="Increase">+</button>
-      </div>
-    </div>
-  </div>
+    <div class="badges"><span class="badge" id="rank-badge"></span><span class="badge" id="version-badge"></span></div>
+    <div class="why" id="rank-note"></div>
+  </header>
 
-  <div class="tabs" id="tabs">
-    <button data-tab="recipe" class="active">Recipe</button>
-    <button data-tab="reviews">Reviews</button>
-    <button data-tab="history">History</button>
-  </div>
-
+  <main class="content">
   <section id="tab-recipe">
-    <div class="card">
-      <h2>Ingredients <span class="note" id="version-badge"></span></h2>
-
-      <h3>Meat</h3>
-      <ul>
-        <li><span class="amount" id="out-meat">1000</span> g Beef (silverside or topside/rump)</li>
-      </ul>
-
-      <div class="prep" id="prep" hidden>
-        <strong>Prep:</strong> soak the meat in a vinegar bath (white or brown, enough to cover) for 30 to 60 minutes, then discard that vinegar before applying the mix below.
+    <div class="step">
+      <div class="step-head"><span class="num" data-step></span><span class="step-title">Weigh your meat</span></div>
+      <div class="weigh">
+        <button id="dec" aria-label="Less meat">&minus;</button>
+        <div class="val"><input id="weight" type="number" inputmode="numeric" value="1000" min="0" step="50" aria-label="Meat weight in grams"><small>g</small></div>
+        <button id="inc" aria-label="More meat">+</button>
       </div>
+      <div class="meat-note">Beef: silverside or topside/rump</div>
+    </div>
 
+    <div class="step" id="bath-step" hidden>
+      <div class="step-head"><span class="num" data-step></span><span class="step-title">Vinegar bath</span><span class="optional">Optional</span></div>
+      <div class="bath">Soak in white or brown vinegar (enough to cover) for 30 to 60 minutes, then drain and discard it.</div>
+    </div>
+
+    <div class="step">
+      <div class="step-head"><span class="num" data-step></span><span class="step-title">Measure the mix</span></div>
       <div id="switches"></div>
-
-      <h3>Curing spice mix</h3>
       <ul class="ingredients" id="ingredients"></ul>
       <button class="link-btn" id="reset">Reset ticks to default</button>
+    </div>
 
-      <div class="batch-box">
-        <div class="field">
-          <label for="batch-note">Batch notes (optional)</label>
-          <input type="text" id="batch-note" maxlength="300" placeholder="e.g. brown vinegar bath, 45 min">
-        </div>
-        <div class="btn-row">
-          <button class="btn" id="batch-complete">Batch complete</button>
-        </div>
-        <div class="hint" id="batch-status">Saves today's date, the meat weight and exactly what's ticked above.</div>
+    <div class="step">
+      <div class="step-head"><span class="num" data-step></span><span class="step-title">All done?</span></div>
+      <div class="field" style="margin-top:0">
+        <label for="batch-note">Batch notes (optional)</label>
+        <input type="text" id="batch-note" maxlength="300" placeholder="e.g. brown vinegar bath, 45 min">
       </div>
+      <button class="done-btn" id="batch-complete">Batch complete</button>
+      <div class="mini" id="batch-status">Saves the date, the weight and what you ticked.</div>
     </div>
 
     <div class="card" id="notes-card" hidden>
@@ -499,6 +483,13 @@
   </section>
 
   <div class="sync-footer" id="sync-footer"></div>
+  </main>
+
+  <nav class="tabbar" id="tabs">
+    <button data-tab="recipe" class="active"><span class="ico">&#9776;</span><span class="txt">Recipe</span></button>
+    <button data-tab="reviews"><span class="ico">&#9733;</span><span class="txt">Reviews</span></button>
+    <button data-tab="history"><span class="ico">&#8635;</span><span class="txt">History</span></button>
+  </nav>
 
 <script>
   // All amounts are per 1000 g of meat. `off: true` means unticked by default.
@@ -1012,25 +1003,46 @@
   }
 
   // Rounds to the nearest 1/4 tsp and splits it across a 1 Tbsp / 1 tsp / 1/2 tsp / 1/4 tsp set.
-  // Returns '' when the amount is already a single spoon in its own unit.
-  function spoonGuide(amount, unit) {
-    if (!(amount > 0)) return '';
+  // `single` means the amount is already exactly one spoon in its own unit, so no guide is needed.
+  function spoonBreakdown(amount, unit) {
+    if (!(amount > 0)) return null;
     const tsp = unit === 'Tbsp' ? amount * 3 : amount;
     const quarters = Math.round(tsp * 4 + 1e-9);
-    if (quarters === 0) return 'Spoons: just a pinch';
+    if (quarters === 0) return { pinch: true };
     const tbsp = Math.floor(quarters / 12);
     const whole = Math.floor((quarters % 12) / 4);
     const rest = quarters % 4;
-    const parts = [];
-    if (tbsp) parts.push(tbsp + ' Tbsp');
-    if (whole) parts.push(whole + ' tsp');
-    if (rest >= 2) parts.push('½ tsp');
-    if (rest % 2) parts.push('¼ tsp');
+    const tspBits = [];
+    if (whole) tspBits.push(String(whole));
+    if (rest >= 2) tspBits.push('½');
+    if (rest % 2) tspBits.push('¼');
+    const long = [];
+    if (tbsp) long.push(tbsp + ' Tbsp');
+    tspBits.forEach((b) => long.push(b + ' tsp'));
+    const compact = [];
+    if (tbsp) compact.push(tbsp + ' Tbsp');
+    if (tspBits.length) compact.push(tspBits.join(' + ') + ' tsp');
     const exact = Math.abs(quarters / 4 - tsp) < 0.005;
     const primary = formatAmount(amount) + ' ' + unit;
     const asSpoon = { '0.5 tsp': '½ tsp', '0.25 tsp': '¼ tsp' }[primary] || primary;
-    if (exact && parts.length === 1 && parts[0] === asSpoon) return '';
-    return 'Spoons: ' + (exact ? '' : 'about ') + parts.join(' + ');
+    return { exact, single: exact && long.length === 1 && long[0] === asSpoon, long: long.join(' + '), compact: compact.join(' + ') };
+  }
+
+  function spoonGuide(amount, unit) {
+    const b = spoonBreakdown(amount, unit);
+    if (!b || b.single) return '';
+    if (b.pinch) return 'Spoons: just a pinch';
+    return 'Spoons: ' + (b.exact ? '' : 'about ') + b.long;
+  }
+
+  // Bold line and small line for a recipe row: spoons to use, then the exact figure
+  function spoonDisplay(amount, unit) {
+    const exactText = formatAmount(amount) + ' ' + unit;
+    const b = spoonBreakdown(amount, unit);
+    if (!b) return { main: exactText, sub: '' };
+    if (b.pinch) return { main: 'A pinch', sub: exactText };
+    if (b.single) return { main: b.compact, sub: '' };
+    return { main: b.compact, sub: exactText };
   }
 
   function usedList(used, weight) {
@@ -1126,7 +1138,13 @@
     const recipe = currentRecipe();
     const selected = currentSwitches(recipe);
     renderSwitches(recipe, selected);
-    document.getElementById('version-badge').textContent = 'v' + versions(recipe).length;
+
+    // Number the visible steps (the bath step only shows for recipes that use it)
+    document.getElementById('bath-step').hidden = !recipe.prep;
+    let n = 0;
+    document.querySelectorAll('#tab-recipe .step').forEach((step) => {
+      if (!step.hidden) step.querySelector('[data-step]').textContent = ++n;
+    });
 
     list.replaceChildren();
     recipe.ingredients.filter((ing) => matches(ing, selected)).forEach((ing, i) => {
@@ -1141,20 +1159,18 @@
       });
 
       const { amt, note: swapNote } = amountWithSaltSwap(recipe, ing, selected);
-      const note = swapNote || ing.note;
-      const amount = el('span', { className: 'amount' });
-      amount.dataset.base = amt;
-      amount.dataset.unit = ing.unit;
-      const label = el('label', { htmlFor: box.id },
-        amount,
-        ' ' + ing.unit + ' ' + ing.name + (ing.brand ? ' (' + ing.brand + ')' : ''),
-        note ? el('span', { className: swapNote ? 'note swap' : 'note', textContent: ' ' + note }) : null,
-        el('span', { className: 'spoons' }));
-      li.append(box, label);
+      const details = [ing.brand, swapNote ? null : ing.note].filter(Boolean).join(' · ');
+      const name = el('label', { className: 'name', htmlFor: box.id },
+        ing.name,
+        details ? el('small', { textContent: details }) : null,
+        swapNote ? el('small', { className: 'swap', textContent: swapNote }) : null);
+      const spoon = el('label', { className: 'spoon', htmlFor: box.id }, el('span', { className: 'spoon-main' }), el('small', { className: 'spoon-sub' }));
+      spoon.dataset.base = amt;
+      spoon.dataset.unit = ing.unit;
+      li.append(box, name, spoon);
       list.append(li);
     });
 
-    document.getElementById('prep').hidden = !recipe.prep;
     const visibleNotes = recipe.notes.filter((n) => typeof n === 'string' || matches(n, selected));
     document.getElementById('notes').replaceChildren(...visibleNotes.map((n) =>
       el('li', { textContent: typeof n === 'string' ? n : n.text })));
@@ -1165,14 +1181,12 @@
 
   function updateAmounts() {
     const factor = getWeight() / 1000;
-    document.getElementById('out-meat').textContent = getWeight();
-    list.querySelectorAll('li').forEach((li) => {
-      const amountNode = li.querySelector('.amount');
-      const spoonsNode = li.querySelector('.spoons');
-      const amt = parseFloat(amountNode.dataset.base) * factor;
-      amountNode.textContent = formatAmount(amt);
-      spoonsNode.textContent = spoonGuide(amt, amountNode.dataset.unit);
-      spoonsNode.hidden = !spoonsNode.textContent;
+    list.querySelectorAll('.spoon').forEach((node) => {
+      const { main, sub } = spoonDisplay(parseFloat(node.dataset.base) * factor, node.dataset.unit);
+      node.querySelector('.spoon-main').textContent = main;
+      const subNode = node.querySelector('.spoon-sub');
+      subNode.textContent = sub;
+      subNode.hidden = !sub;
     });
   }
 
@@ -1524,10 +1538,12 @@
   function renderTop() {
     const recipe = currentRecipe();
     const rank = RECIPES.indexOf(recipe);
-    document.getElementById('rank-note').textContent =
-      (rank === 0 ? '' : 'Prep order ' + rank + ' of ' + (RECIPES.length - 1) + ': ') + recipe.why;
+    document.getElementById('recipe-name').textContent = recipe.name;
+    document.getElementById('rank-badge').textContent = rank === 0 ? 'Baseline' : 'Prep #' + rank + ' of ' + (RECIPES.length - 1);
+    document.getElementById('version-badge').textContent = 'Version ' + versions(recipe).length;
+    document.getElementById('rank-note').textContent = recipe.why;
     const reviewCount = (state.reviews[recipe.id] || []).length;
-    document.querySelector('[data-tab="reviews"]').textContent = 'Reviews' + (reviewCount ? ' (' + reviewCount + ')' : '');
+    document.querySelector('[data-tab="reviews"] .txt').textContent = 'Reviews' + (reviewCount ? ' (' + reviewCount + ')' : '');
   }
 
   function renderAll() {
@@ -1545,6 +1561,7 @@
     ['recipe', 'reviews', 'history'].forEach((t) => {
       document.getElementById('tab-' + t).hidden = t !== tab;
     });
+    window.scrollTo(0, 0);
   }
 
   RECIPES.forEach((r, i) => {
