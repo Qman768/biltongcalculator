@@ -253,10 +253,14 @@
   .slider-block { margin-top: 16px; }
   .slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .slider-head strong { font-size: 0.95rem; }
-  .slider-value { font-size: 0.85rem; color: var(--accent); font-weight: 600; text-align: right; }
+  .slider-value { font-size: 0.85rem; color: var(--accent); font-weight: 600; text-align: right; white-space: nowrap; }
   .slider-value.neutral { color: var(--ok); }
   input[type="range"] { width: 100%; margin: 8px 0 2px 0; accent-color: var(--accent); }
-  .slider-ends { display: flex; justify-content: space-between; font-size: 0.78rem; color: #666; }
+  .slider-ends { display: flex; justify-content: space-between; gap: 16px; font-size: 0.78rem; color: #666; }
+  .slider-ends span { max-width: 48%; line-height: 1.3; }
+  .slider-ends span:last-child { text-align: right; }
+  .slider-ends small { display: block; font-size: 0.72rem; color: #666; }
+  .slider-desc { font-size: 0.8rem; color: #666; font-weight: 400; }
   .hint { font-size: 0.8rem; color: #666; margin-top: 4px; }
   .stars { display: flex; gap: 4px; }
   .stars button {
@@ -501,17 +505,18 @@
 <script>
   // Cure amounts are per 1000 g of raw meat. Seasoning add-on amounts are per 1000 g of finished biltong.
   // `off: true` means unticked by default. `role` decides which review slider adjusts the ingredient (default: flavour).
-  const CHILLI = { name: 'Chilli flakes', brand: 'MasterFoods', amt: 1, unit: 'tsp', role: 'heat', note: 'crush finer so they stick' };
+  const CHILLI = { name: 'Chilli flakes', brand: 'MasterFoods', amt: 1.5, unit: 'tsp', role: 'heat', note: 'crush finer so they stick' };
   // saltEquiv: tsp of table salt that 1 tsp of this replaces, used when a recipe has a main salt to rebalance
-  const CHICKEN_SALT = { name: 'Chicken salt', brand: 'Green Valley', amt: 1, unit: 'tsp', role: 'salt', saltEquiv: 0.6, off: true, note: 'optional, adds salt on top of the cure' };
+  const CHICKEN_SALT = { name: 'Chicken salt', brand: 'Green Valley', amt: 1.5, unit: 'tsp', role: 'salt', saltEquiv: 0.6, off: true, note: 'optional, adds salt on top of the cure' };
   const sumac = (amt) => ({ name: 'Ground sumac', amt, unit: 'tsp' });
-  const blend = (name, amt = 3, unit = 'Tbsp') => ({ name, brand: 'Green Valley', amt, unit });
+  const blend = (name, amt = 5, unit = 'Tbsp') => ({ name, brand: 'Green Valley', amt, unit });
   const SEASON_NOTES = [
     'No salt is added: the biltong is already cured, and most blends contain salt.',
     'Fine powder sticks best. Crush dried herbs and chilli flakes between your fingers or in a mortar first.',
     'Anything that doesn\'t stick settles in the bag, so give it another shake before eating.',
   ];
   const SEASON_START = { date: '2026-12-11', text: 'Started as a seasoning add-on for finished Traditional biltong, shaken on in a bag after drying. About 3 Tbsp of seasoning per kg of finished biltong.' };
+  const SEASON_GENEROUS = { date: '2026-12-11', text: 'Started generous to dial back from: about 5 Tbsp of seasoning per kg of finished biltong (up from 3), with extras raised to match.' };
 
   // The cure first, then seasoning add-ons in suggested order to try
   const RECIPES = [
@@ -541,18 +546,18 @@
       kind: 'season',
       name: 'Moroccan',
       why: 'Cumin and coriander build on biltong\'s own flavour, so it\'s the safest place to start.',
-      ingredients: [blend('Moroccan spice blend'), sumac(2), CHILLI],
+      ingredients: [blend('Moroccan spice blend'), sumac(3), CHILLI],
       notes: ['Moroccan and sumac are a classic pairing; the sumac adds a lemony tang.', ...SEASON_NOTES],
-      history: [SEASON_START],
+      history: [SEASON_START, SEASON_GENEROUS],
     },
     {
       id: 'season-portuguese',
       kind: 'season',
       name: 'Portuguese',
       why: 'Punchy peri-peri style with low risk.',
-      ingredients: [blend('Portuguese spice blend'), { ...CHILLI, amt: 1.5, note: 'taste the blend first, it may already be hot' }],
+      ingredients: [blend('Portuguese spice blend'), { ...CHILLI, amt: 2.5, note: 'taste the blend first, it may already be hot' }],
       notes: SEASON_NOTES,
-      history: [SEASON_START],
+      history: [SEASON_START, SEASON_GENEROUS],
     },
     {
       id: 'season-satay',
@@ -561,7 +566,7 @@
       why: 'The biggest gamble and the most to learn.',
       ingredients: [blend('Satay seasoning'), CHICKEN_SALT, { ...CHILLI, off: true, note: 'optional, for a chilli version' }],
       notes: ['Satay seasonings usually contain peanut and sugar (check the label). Peanut fat can turn stale, so eat this bag on the earlier side.', ...SEASON_NOTES],
-      history: [SEASON_START],
+      history: [SEASON_START, SEASON_GENEROUS],
     },
     {
       id: 'season-italian',
@@ -569,15 +574,15 @@
       name: 'Italian herb',
       why: 'A dry pesto style: basil, garlic and Italian herbs.',
       ingredients: [
-        { name: 'Italian herb blend', brand: 'MasterFoods', amt: 2, unit: 'Tbsp' },
-        { name: 'Dried basil', amt: 1, unit: 'Tbsp', note: 'the pesto flavour' },
-        { name: 'Garlic powder', amt: 1.5, unit: 'tsp' },
-        blend('Lamb & Beef blend', 1.5, 'tsp'),
+        { name: 'Italian herb blend', brand: 'MasterFoods', amt: 3.5, unit: 'Tbsp' },
+        { name: 'Dried basil', amt: 1.5, unit: 'Tbsp', note: 'the pesto flavour' },
+        { name: 'Garlic powder', amt: 2.5, unit: 'tsp' },
+        blend('Lamb & Beef blend', 2.5, 'tsp'),
         CHILLI,
-        { name: 'Rosemary leaves', brand: 'MasterFoods', amt: 1, unit: 'tsp', off: true, note: 'optional, crush very fine' },
+        { name: 'Rosemary leaves', brand: 'MasterFoods', amt: 1.5, unit: 'tsp', off: true, note: 'optional, crush very fine' },
       ],
       notes: SEASON_NOTES,
-      history: [SEASON_START],
+      history: [SEASON_START, SEASON_GENEROUS],
     },
     {
       id: 'season-herb-lime',
@@ -586,16 +591,16 @@
       why: 'Bright and fresh.',
       ingredients: [blend('Herb & Lime blend'), CHILLI],
       notes: SEASON_NOTES,
-      history: [SEASON_START],
+      history: [SEASON_START, SEASON_GENEROUS],
     },
     {
       id: 'season-lamb-beef',
       kind: 'season',
       name: 'Lamb & Beef',
       why: 'Close to Traditional, so there is less to learn from it.',
-      ingredients: [blend('Lamb & Beef blend'), sumac(1), { ...CHILLI, note: 'untick for the non-chilli version' }],
+      ingredients: [blend('Lamb & Beef blend'), sumac(1.5), { ...CHILLI, note: 'untick for the non-chilli version' }],
       notes: SEASON_NOTES,
-      history: [SEASON_START],
+      history: [SEASON_START, SEASON_GENEROUS],
     },
     {
       id: 'season-cajun',
@@ -604,12 +609,12 @@
       why: 'Smoky and punchy. The Moroccan add-in is a side test.',
       ingredients: [
         blend('Cajun spice blend'),
-        { ...CHILLI, amt: 0.5, note: 'Cajun already has cayenne' },
+        { ...CHILLI, amt: 1, note: 'Cajun already has cayenne' },
         CHICKEN_SALT,
-        { name: 'Moroccan spice blend', brand: 'Green Valley', amt: 1, unit: 'tsp', off: true, note: 'unconfirmed on your list' },
+        { name: 'Moroccan spice blend', brand: 'Green Valley', amt: 1.5, unit: 'tsp', off: true, note: 'unconfirmed on your list' },
       ],
       notes: ['Moroccan blends lean on cumin and warm spices like cinnamon, which can muddy Cajun\'s smoky paprika. Try it on a few pieces first.', ...SEASON_NOTES],
-      history: [SEASON_START],
+      history: [SEASON_START, SEASON_GENEROUS],
     },
     {
       id: 'season-mexican',
@@ -617,23 +622,23 @@
       name: 'Mexican',
       why: 'A busy mix. Use what you have learned about heat from earlier bags.',
       ingredients: [
-        blend('Mexican spice blend', 2),
-        { name: 'Mexican Chilli spice blend', brand: 'MasterFoods, medium', amt: 2, unit: 'tsp', role: 'heat' },
-        { ...CHILLI, amt: 0.5, note: 'lower here, the chilli blend adds heat' },
-        sumac(1),
+        blend('Mexican spice blend', 3.5),
+        { name: 'Mexican Chilli spice blend', brand: 'MasterFoods, medium', amt: 3.5, unit: 'tsp', role: 'heat' },
+        { ...CHILLI, amt: 1, note: 'lower here, the chilli blend adds heat' },
+        sumac(1.5),
         CHICKEN_SALT,
       ],
       notes: ['This one stacks the most heat sources. Untick the chilli flakes for a milder bag.', ...SEASON_NOTES],
-      history: [SEASON_START],
+      history: [SEASON_START, SEASON_GENEROUS],
     },
     {
       id: 'season-american-bbq',
       kind: 'season',
       name: 'American BBQ',
       why: 'The least distinct from store-bought jerky, so it goes last.',
-      ingredients: [blend('American BBQ blend'), blend('Lamb & Beef blend', 1.5, 'tsp'), CHILLI],
+      ingredients: [blend('American BBQ blend'), blend('Lamb & Beef blend', 2.5, 'tsp'), CHILLI],
       notes: ['BBQ blends usually contain sugar, which can clump. Break up any lumps before it goes in the bag.', ...SEASON_NOTES],
-      history: [SEASON_START],
+      history: [SEASON_START, SEASON_GENEROUS],
     },
   ];
 
@@ -672,11 +677,11 @@
 
   // value runs from -2 (left label) to +2 (right label); factor = 1 - value * step
   const DIMENSIONS = [
-    { key: 'salt', label: 'Salt', low: 'Not salty enough', high: 'Too salty', role: 'salt', step: 0.15 },
-    { key: 'heat', label: 'Heat', low: 'Not spicy enough', high: 'Too spicy', role: 'heat', step: 0.25 },
-    { key: 'flavour', label: 'Flavour', low: 'Too bland', high: 'Too intense', role: 'flavour', step: 0.15 },
-    { key: 'tang', label: 'Tang', low: 'Not tangy enough', high: 'Too vinegary', role: 'vinegar', step: 0.15, hint: 'Bath length also affects tang.' },
-    { key: 'texture', label: 'Texture', low: 'Too soft', high: 'Too dry', role: null, hint: 'Recorded only. Adjust drying time rather than ingredients.' },
+    { key: 'salt', label: 'Salt', desc: 'how salty it tastes', low: 'Not salty enough', lowEx: 'flat, like plain roast beef', high: 'Too salty', highEx: 'you reach for a drink after every piece', role: 'salt', step: 0.15 },
+    { key: 'heat', label: 'Heat', desc: 'the chilli burn', low: 'Not spicy enough', lowEx: 'no tingle, milder than Frank\'s', high: 'Too spicy', highEx: 'eyes watering, nose running', role: 'heat', step: 0.25 },
+    { key: 'flavour', label: 'Flavour', desc: 'how strongly the spices come through', low: 'Too bland', lowEx: 'tastes like plain biltong', high: 'Too intense', highEx: 'like licking the spice packet', role: 'flavour', step: 0.15 },
+    { key: 'tang', label: 'Tang', desc: 'the sour zing from vinegar or sumac', low: 'Not tangy enough', lowEx: 'no zing at all', high: 'Too vinegary', highEx: 'makes you pucker, like salt and vinegar chips', role: 'vinegar', step: 0.15, hint: 'Bath length also affects tang.' },
+    { key: 'texture', label: 'Texture', desc: 'how dry and chewy the meat is', low: 'Too soft', lowEx: 'moist in the middle, like ham', high: 'Too dry', highEx: 'hard and crumbly, like a cracker', role: null, hint: 'Recorded only. Adjust drying time rather than ingredients.' },
   ];
 
   const STORAGE_KEY = 'biltong-state-v1';
@@ -1266,9 +1271,13 @@
         renderProposal();
       });
       return el('div', { className: 'slider-block' },
-        el('div', { className: 'slider-head' }, el('strong', { textContent: dim.label }), value),
+        el('div', { className: 'slider-head' },
+          el('span', {}, el('strong', { textContent: dim.label }), el('span', { className: 'slider-desc', textContent: ' (' + dim.desc + ')' })),
+          value),
         range,
-        el('div', { className: 'slider-ends' }, el('span', { textContent: dim.low }), el('span', { textContent: dim.high })),
+        el('div', { className: 'slider-ends' },
+          el('span', {}, dim.low, el('small', { textContent: '(' + dim.lowEx + ')' })),
+          el('span', {}, dim.high, el('small', { textContent: '(' + dim.highEx + ')' }))),
         dim.hint ? el('div', { className: 'hint', textContent: dim.hint }) : null);
     }));
     renderStars();
