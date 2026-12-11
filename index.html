@@ -157,10 +157,10 @@
   }
   ul.ingredients input[type="checkbox"]:checked { background: var(--ok); border-color: var(--ok); }
   ul.ingredients input[type="checkbox"]:checked::after { content: '\2713'; color: #fff; font-size: 15px; font-weight: 700; }
-  ul.ingredients .name { display: block; font-weight: 600; line-height: 1.25; cursor: pointer; }
+  ul.ingredients .name { display: block; font-weight: 600; line-height: 1.25; }
   ul.ingredients .name small { display: block; font-weight: 400; color: #666; font-size: 0.75rem; margin-top: 2px; }
   ul.ingredients .name small.swap { color: var(--warn); font-weight: 600; }
-  ul.ingredients .spoon { text-align: right; font-weight: 800; color: var(--accent); font-size: 0.95rem; white-space: nowrap; cursor: pointer; }
+  ul.ingredients .spoon { text-align: right; font-weight: 800; color: var(--accent); font-size: 0.95rem; white-space: nowrap; }
   ul.ingredients .spoon small { display: block; font-weight: 500; color: #666; font-size: 0.7rem; margin-top: 2px; }
   ul.ingredients .name-wrap { flex: 1; min-width: 0; }
   ul.ingredients li.done .name-wrap .name,
@@ -1178,14 +1178,14 @@
       const { amt, note: swapNote } = adjustedAmount(recipe, ing, selected);
       const details = [ing.brand, swapNote ? null : ing.note].filter(Boolean).join(' · ');
       const name = el('div', { className: 'name-wrap' },
-        el('label', { className: 'name', htmlFor: box.id },
+        el('div', { className: 'name' },
           ing.name,
           details ? el('small', { textContent: details }) : null,
           swapNote ? el('small', { className: 'swap', textContent: swapNote }) : null),
         toggle);
       let spoon;
       if (inRecipe) {
-        spoon = el('label', { className: 'spoon', htmlFor: box.id }, el('span', { className: 'spoon-main' }), el('small', { className: 'spoon-sub' }));
+        spoon = el('div', { className: 'spoon' }, el('span', { className: 'spoon-main' }), el('small', { className: 'spoon-sub' }));
         spoon.dataset.base = amt;
         spoon.dataset.unit = ing.unit;
       } else {
