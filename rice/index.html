@@ -60,36 +60,69 @@
   }
   .row { display: flex; align-items: center; gap: 12px; }
   .row .label { flex: 1; margin: 0; }
-  .stepper {
-    display: flex;
-    align-items: center;
-    background: #2b2b2b;
-    border-radius: 8px;
-    overflow: hidden;
-  }
-  .stepper button {
-    background: #2b2b2b;
-    color: #fff;
+  .rice-val { display: flex; align-items: baseline; gap: 4px; }
+  .rice-val input {
+    width: 4ch;
     border: none;
-    width: 44px;
-    height: 40px;
-    font-size: 1.3rem;
-    cursor: pointer;
-  }
-  .stepper button:active { background: #444; }
-  .stepper input {
-    width: 70px;
-    height: 40px;
-    border: none;
-    text-align: center;
-    font-size: 1.05rem;
-    background: #3a3a3a;
-    color: #fff;
-    font-weight: 600;
+    border-bottom: 2px dashed transparent;
+    background: none;
+    text-align: right;
+    font: inherit;
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: #1a1a1a;
+    padding: 0;
     -moz-appearance: textfield;
   }
-  .stepper input::-webkit-outer-spin-button,
-  .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .rice-val input:focus { outline: none; border-bottom-color: #1a5fb4; }
+  .rice-val input::-webkit-outer-spin-button,
+  .rice-val input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .rice-val span { font-size: 1rem; color: #555; font-weight: 600; }
+  .wheel {
+    position: relative;
+    height: 58px;
+    margin-top: 10px;
+    border-radius: 12px;
+    background: #e3edf9;
+    overflow: hidden;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent);
+  }
+  .wheel.dragging { cursor: grabbing; }
+  .wheel:focus-visible { outline: 2px solid #1a5fb4; outline-offset: 2px; }
+  .wheel-tick {
+    position: absolute;
+    bottom: 0;
+    width: 2px;
+    height: 12px;
+    margin-left: -1px;
+    background: #8ea6c4;
+    border-radius: 1px;
+  }
+  .wheel-tick.mid { height: 19px; }
+  .wheel-tick.major { height: 26px; background: #1a5fb4; }
+  .wheel-label {
+    position: absolute;
+    top: 7px;
+    transform: translateX(-50%);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #555;
+  }
+  .wheel-marker {
+    position: absolute;
+    left: 50%;
+    top: 24px;
+    bottom: 0;
+    width: 4px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: #1a5fb4;
+  }
   .result { text-align: center; }
   .result .small { color: #555; font-size: 0.9rem; }
   .water {
@@ -199,12 +232,14 @@
       <label class="label" for="type">Type of rice</label>
       <select id="type"></select>
     </div>
-    <div class="section row">
-      <label class="label" for="rice">Dry rice (grams)</label>
-      <div class="stepper">
-        <button id="dec" aria-label="Less rice">&minus;</button>
-        <input id="rice" type="number" inputmode="numeric" min="0" step="25" value="300">
-        <button id="inc" aria-label="More rice">+</button>
+    <div class="section">
+      <div class="row">
+        <label class="label" for="rice">Dry rice</label>
+        <div class="rice-val"><input id="rice" type="number" inputmode="numeric" min="0" step="5" value="300"><span>g</span></div>
+      </div>
+      <div class="wheel" id="wheel" role="slider" tabindex="0" aria-label="Drag to adjust the rice in 5 gram steps" aria-valuemin="0">
+        <div class="wheel-ticks" id="wheel-ticks"></div>
+        <div class="wheel-marker"></div>
       </div>
     </div>
   </div>
@@ -391,6 +426,77 @@
     state.rice = getRice();
     saveState();
     renderResult();
+    renderWheel(0);
+  }
+
+  // ---------- Rice wheel: drag sideways, 5 g per notch ----------
+
+  const WHEEL_GRAMS = 5;
+  const WHEEL_PX = 14; // distance between notches
+  const wheel = document.getElementById('wheel');
+
+  // offsetPx lets the ruler follow the finger between notches while dragging
+  function renderWheel(offsetPx) {
+    const grams = getRice();
+    const center = (wheel.clientWidth || 320) / 2;
+    const span = Math.ceil(center / WHEEL_PX) + 2;
+    const base = Math.round(grams / WHEEL_GRAMS) * WHEEL_GRAMS;
+    const marks = [];
+    for (let k = -span; k <= span; k++) {
+      const g = base + k * WHEEL_GRAMS;
+      if (g < 0) continue;
+      const x = center + ((g - grams) / WHEEL_GRAMS) * WHEEL_PX + offsetPx;
+      const kind = g % 50 === 0 ? ' major' : g % 25 === 0 ? ' mid' : '';
+      marks.push(el('div', { className: 'wheel-tick' + kind, style: 'left:' + x + 'px' }));
+      if (g % 50 === 0) marks.push(el('div', { className: 'wheel-label', textContent: g, style: 'left:' + x + 'px' }));
+    }
+    document.getElementById('wheel-ticks').replaceChildren(...marks);
+    riceInput.style.width = Math.max(2, String(riceInput.value).length) + 0.4 + 'ch';
+    wheel.setAttribute('aria-valuenow', grams);
+    wheel.setAttribute('aria-valuetext', grams + ' grams');
+  }
+
+  function setupWheel() {
+    let drag = null;
+
+    wheel.addEventListener('pointerdown', (e) => {
+      drag = { x: e.clientX, start: Math.round(getRice() / WHEEL_GRAMS) * WHEEL_GRAMS };
+      wheel.setPointerCapture(e.pointerId);
+      wheel.classList.add('dragging');
+    });
+
+    wheel.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      // Like a ruler: dragging left brings bigger numbers in from the right
+      const steps = Math.round(-dx / WHEEL_PX);
+      const wanted = drag.start + steps * WHEEL_GRAMS;
+      const grams = Math.max(0, wanted);
+      if (grams !== getRice()) {
+        riceInput.value = grams;
+        renderResult();
+        if (navigator.vibrate) navigator.vibrate(4);
+      }
+      renderWheel(wanted < 0 ? 0 : dx + steps * WHEEL_PX);
+    });
+
+    const end = () => {
+      if (!drag) return;
+      drag = null;
+      wheel.classList.remove('dragging');
+      setRice(getRice());
+    };
+    wheel.addEventListener('pointerup', end);
+    wheel.addEventListener('pointercancel', end);
+
+    wheel.addEventListener('keydown', (e) => {
+      const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+      if (!dir) return;
+      e.preventDefault();
+      setRice(Math.max(0, Math.round(getRice() / WHEEL_GRAMS) * WHEEL_GRAMS + dir * WHEEL_GRAMS));
+    });
+
+    window.addEventListener('resize', () => renderWheel(0));
   }
 
   // ---------- Choices ----------
@@ -409,6 +515,7 @@
     }));
     typeSelect.value = state.type;
     riceInput.value = state.rice;
+    renderWheel(0);
     document.getElementById('prep-size').value = state.prepSize;
     document.getElementById('prep-pct').value = state.prepPct;
   }
@@ -738,9 +845,8 @@
 
   buildTypeSelect();
   typeSelect.addEventListener('change', () => { state.type = typeSelect.value; saveState(); render(); });
-  document.getElementById('inc').addEventListener('click', () => setRice(getRice() + 25));
-  document.getElementById('dec').addEventListener('click', () => setRice(Math.max(0, getRice() - 25)));
-  riceInput.addEventListener('input', () => { state.rice = getRice(); saveState(); renderResult(); });
+  setupWheel();
+  riceInput.addEventListener('input', () => { state.rice = getRice(); saveState(); renderResult(); renderWheel(0); });
   document.getElementById('prep-size').addEventListener('input', (e) => {
     const v = parseFloat(e.target.value);
     if (v > 0) { state.prepSize = v; saveState(); renderResult(); }
