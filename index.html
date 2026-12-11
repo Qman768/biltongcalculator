@@ -162,19 +162,28 @@
   ul.ingredients .name small.swap { color: var(--warn); font-weight: 600; }
   ul.ingredients .spoon { text-align: right; font-weight: 800; color: var(--accent); font-size: 0.95rem; white-space: nowrap; }
   ul.ingredients .spoon small { display: block; font-weight: 500; color: #666; font-size: 0.7rem; margin-top: 2px; }
-  ul.ingredients .name-wrap { flex: 1; min-width: 0; }
+  ul.ingredients .name-wrap {
+    flex: 1;
+    min-width: 0;
+    background: none;
+    border: none;
+    padding: 4px 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
   ul.ingredients li.done .name-wrap .name,
   ul.ingredients li.done .spoon { opacity: 0.5; }
   ul.ingredients li.removed .name { opacity: 0.45; text-decoration: line-through; }
   ul.ingredients li.removed input[type="checkbox"] { visibility: hidden; }
   .row-toggle {
-    background: none;
-    border: none;
-    padding: 4px 0 0 0;
+    display: block;
+    padding-top: 4px;
     font-size: 0.78rem;
     font-weight: 600;
     color: var(--accent);
-    cursor: pointer;
   }
   .spoon-off { font-size: 0.8rem; color: #666; white-space: nowrap; }
   .progress { margin-left: auto; font-size: 0.8rem; font-weight: 600; color: #666; white-space: nowrap; }
@@ -1166,23 +1175,23 @@
         renderProgress();
       });
 
-      const toggle = el('button', { className: 'row-toggle', textContent: inRecipe ? 'Remove' : ing.off ? 'Add to recipe' : 'Add back' });
-      toggle.addEventListener('click', () => {
+      const { amt, note: swapNote } = adjustedAmount(recipe, ing, selected);
+      const details = [ing.brand, swapNote ? null : ing.note].filter(Boolean).join(' · ');
+      // Tapping the ingredient takes it out of the recipe or puts it back
+      const name = el('button', { className: 'name-wrap', type: 'button' },
+        el('span', { className: 'name' },
+          ing.name,
+          details ? el('small', { textContent: details }) : null,
+          swapNote ? el('small', { className: 'swap', textContent: swapNote }) : null),
+        el('span', { className: 'row-toggle', textContent: inRecipe ? 'Tap to remove' : ing.off ? 'Tap to add to recipe' : 'Tap to add back' }));
+      name.setAttribute('aria-label', (inRecipe ? 'Remove ' : 'Add ') + ing.name + (inRecipe ? ' from the recipe' : ' to the recipe'));
+      name.addEventListener('click', () => {
         state.ticks[recipe.id] = state.ticks[recipe.id] || {};
         state.ticks[recipe.id][ing.name] = !inRecipe;
         if (inRecipe && state.added[recipe.id]) delete state.added[recipe.id][ing.name];
         saveState();
         renderRecipeTab();
       });
-
-      const { amt, note: swapNote } = adjustedAmount(recipe, ing, selected);
-      const details = [ing.brand, swapNote ? null : ing.note].filter(Boolean).join(' · ');
-      const name = el('div', { className: 'name-wrap' },
-        el('div', { className: 'name' },
-          ing.name,
-          details ? el('small', { textContent: details }) : null,
-          swapNote ? el('small', { className: 'swap', textContent: swapNote }) : null),
-        toggle);
       let spoon;
       if (inRecipe) {
         spoon = el('div', { className: 'spoon' }, el('span', { className: 'spoon-main' }), el('small', { className: 'spoon-sub' }));
