@@ -125,8 +125,8 @@
   .weigh input:focus { outline: none; border-bottom-color: var(--accent); }
   .weigh input::-webkit-outer-spin-button,
   .weigh input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-  .weigh small { font-size: 1rem; color: #777; font-weight: 600; }
-  .meat-note { text-align: center; font-size: 0.82rem; color: #888; margin-top: 8px; }
+  .weigh small { font-size: 1rem; color: #666; font-weight: 600; }
+  .meat-note { text-align: center; font-size: 0.82rem; color: #666; margin-top: 8px; }
   .bath { font-size: 0.92rem; color: #444; line-height: 1.5; }
 
   /* Ingredient rows */
@@ -158,10 +158,10 @@
   ul.ingredients input[type="checkbox"]:checked { background: var(--ok); border-color: var(--ok); }
   ul.ingredients input[type="checkbox"]:checked::after { content: '\2713'; color: #fff; font-size: 15px; font-weight: 700; }
   ul.ingredients .name { flex: 1; font-weight: 600; line-height: 1.25; cursor: pointer; }
-  ul.ingredients .name small { display: block; font-weight: 400; color: #888; font-size: 0.75rem; margin-top: 2px; }
+  ul.ingredients .name small { display: block; font-weight: 400; color: #666; font-size: 0.75rem; margin-top: 2px; }
   ul.ingredients .name small.swap { color: var(--warn); font-weight: 600; }
   ul.ingredients .spoon { text-align: right; font-weight: 800; color: var(--accent); font-size: 0.95rem; white-space: nowrap; cursor: pointer; }
-  ul.ingredients .spoon small { display: block; font-weight: 500; color: #999; font-size: 0.7rem; margin-top: 2px; }
+  ul.ingredients .spoon small { display: block; font-weight: 500; color: #666; font-size: 0.7rem; margin-top: 2px; }
   ul.ingredients li.off { opacity: 0.4; }
   ul.ingredients li.off .name { text-decoration: line-through; }
 
@@ -193,7 +193,7 @@
     cursor: pointer;
   }
   .done-btn:active { filter: brightness(0.92); }
-  .mini { font-size: 0.8rem; color: #888; text-align: center; margin-top: 8px; line-height: 1.4; }
+  .mini { font-size: 0.8rem; color: #666; text-align: center; margin-top: 8px; line-height: 1.4; }
 
   /* Shared bits used by Reviews and History */
   h2 { font-size: 1.1rem; margin: 0 0 10px 0; font-weight: 700; }
@@ -256,8 +256,8 @@
   .slider-value { font-size: 0.85rem; color: var(--accent); font-weight: 600; text-align: right; }
   .slider-value.neutral { color: var(--ok); }
   input[type="range"] { width: 100%; margin: 8px 0 2px 0; accent-color: var(--accent); }
-  .slider-ends { display: flex; justify-content: space-between; font-size: 0.78rem; color: #777; }
-  .hint { font-size: 0.8rem; color: #777; margin-top: 4px; }
+  .slider-ends { display: flex; justify-content: space-between; font-size: 0.78rem; color: #666; }
+  .hint { font-size: 0.8rem; color: #666; margin-top: 4px; }
   .stars { display: flex; gap: 4px; }
   .stars button {
     background: none;
@@ -293,11 +293,11 @@
   .version-head { font-size: 0.85rem; color: #555; }
   .version-head strong { color: #1a1a1a; }
   .version p { margin: 4px 0 0 0; font-size: 0.92rem; }
-  .empty { color: #777; font-size: 0.92rem; }
+  .empty { color: #666; font-size: 0.92rem; }
   .spoons { display: block; font-size: 0.82rem; font-weight: 600; color: var(--ok); margin-top: 2px; }
   .used-list { margin-top: 6px; }
   .used-list li { margin-bottom: 6px; }
-  .sync-footer { text-align: center; color: #888; font-size: 0.8rem; margin: 14px 8px 4px; }
+  .sync-footer { text-align: center; color: #666; font-size: 0.8rem; margin: 14px 8px 4px; }
   .sync-footer.warn { color: var(--warn); }
 
   /* Bottom tab bar */
@@ -319,7 +319,7 @@
     padding: 9px 0 11px;
     font-size: 0.75rem;
     font-weight: 600;
-    color: #888;
+    color: #666;
     cursor: pointer;
   }
   .tabbar button.active { color: var(--accent); }
@@ -329,7 +329,7 @@
 <body>
 
   <header class="top">
-    <div class="eyebrow">Recipe</div>
+    <div class="eyebrow" id="kind-eyebrow">Cure</div>
     <div class="title-row">
       <div class="name" id="recipe-name"></div>
       <label class="change">Change &#9662;<select id="recipe" aria-label="Choose a recipe"></select></label>
@@ -341,35 +341,41 @@
   <main class="content">
   <section id="tab-recipe">
     <div class="step">
-      <div class="step-head"><span class="num" data-step></span><span class="step-title">Weigh your meat</span></div>
+      <div class="step-head"><span class="num" data-step></span><span class="step-title" id="weigh-title">Weigh your meat</span></div>
       <div class="weigh">
-        <button id="dec" aria-label="Less meat">&minus;</button>
-        <div class="val"><input id="weight" type="number" inputmode="numeric" value="1000" min="0" step="50" aria-label="Meat weight in grams"><small>g</small></div>
-        <button id="inc" aria-label="More meat">+</button>
+        <button id="dec" aria-label="Less">&minus;</button>
+        <div class="val"><input id="weight" type="number" inputmode="numeric" value="1000" min="0" step="50" aria-label="Weight in grams"><small>g</small></div>
+        <button id="inc" aria-label="More">+</button>
       </div>
-      <div class="meat-note">Beef: silverside or topside/rump</div>
+      <div class="meat-note" id="weigh-note">Beef: silverside or topside/rump</div>
     </div>
 
-    <div class="step" id="bath-step" hidden>
-      <div class="step-head"><span class="num" data-step></span><span class="step-title">Vinegar bath</span><span class="optional">Optional</span></div>
-      <div class="bath">Soak in white or brown vinegar (enough to cover) for 30 to 60 minutes, then drain and discard it.</div>
+    <div class="step" id="mist-step" hidden>
+      <div class="step-head"><span class="num" data-step></span><span class="step-title">Mist it</span><span class="optional">Optional</span></div>
+      <div class="bath" id="mist-text"></div>
     </div>
 
     <div class="step">
-      <div class="step-head"><span class="num" data-step></span><span class="step-title">Measure the mix</span></div>
+      <div class="step-head"><span class="num" data-step></span><span class="step-title" id="measure-title">Measure the mix</span></div>
       <div id="switches"></div>
       <ul class="ingredients" id="ingredients"></ul>
       <button class="link-btn" id="reset">Reset ticks to default</button>
     </div>
 
     <div class="step">
-      <div class="step-head"><span class="num" data-step></span><span class="step-title">All done?</span></div>
+      <div class="step-head"><span class="num" data-step></span><span class="step-title" id="done-title">All done?</span></div>
+      <div class="bath" id="done-text" style="margin-bottom:12px" hidden></div>
       <div class="field" style="margin-top:0">
-        <label for="batch-note">Batch notes (optional)</label>
-        <input type="text" id="batch-note" maxlength="300" placeholder="e.g. brown vinegar bath, 45 min">
+        <label for="batch-note">Notes (optional)</label>
+        <input type="text" id="batch-note" maxlength="300">
       </div>
       <button class="done-btn" id="batch-complete">Batch complete</button>
       <div class="mini" id="batch-status">Saves the date, the weight and what you ticked.</div>
+    </div>
+
+    <div class="card" id="season-hint" hidden>
+      <h2>Flavour it after drying</h2>
+      <div class="bath">Once this batch has dried, tap <strong>Change &#9662;</strong> at the top and pick a seasoning add-on. It works out how much seasoning to shake onto a bag of finished biltong.</div>
     </div>
 
     <div class="card" id="notes-card" hidden>
@@ -384,7 +390,7 @@
       <div class="field">
         <label for="rv-batch">Which batch?</label>
         <select id="rv-batch"></select>
-        <div class="hint">Log batches with the Batch complete button on the Recipe tab.</div>
+        <div class="hint">Log batches (Batch complete) and seasoned bags (Log this bag) on the Recipe tab.</div>
       </div>
 
       <div class="field-pair">
@@ -446,6 +452,12 @@
       <div id="history-list"></div>
     </div>
 
+    <div class="card" id="archive-card" hidden>
+      <h2>Earlier flavour cures</h2>
+      <div class="hint">Read-only records from when the flavours went into the cure, before switching to seasoning after drying.</div>
+      <div id="archive-list"></div>
+    </div>
+
     <div class="card">
       <h2>Google auto-save</h2>
       <div id="sync-connected" hidden>
@@ -492,25 +504,27 @@
   </nav>
 
 <script>
-  // All amounts are per 1000 g of meat. `off: true` means unticked by default.
-  // `role` decides which review slider adjusts the ingredient (default: flavour).
-  const MALT = { name: 'Malt vinegar', brand: "Cornwell's", amt: 2.5, unit: 'Tbsp', role: 'vinegar' };
-  const CHILLI = { name: 'Chilli flakes', brand: 'MasterFoods', amt: 1.5, unit: 'tsp', role: 'heat' };
-  const CORIANDER = { name: 'Coriander seed', amt: 2, unit: 'tsp', off: true, note: 'optional, toasted and crushed, for a more classic biltong taste' };
-  // saltEquiv: tsp of table salt that 1 tsp of this replaces (1 tsp chicken salt = 0.2 Tbsp table salt in these recipes)
-  const CHICKEN_SALT = { name: 'Chicken salt', brand: 'Green Valley', amt: 1, unit: 'tsp', role: 'salt', saltEquiv: 0.6 };
-  const SALT_NOTE = 'fine salt, reduced to allow for salt in the blends';
-  const salt = (amt, note = SALT_NOTE) => ({ name: 'Iodised table salt', brand: 'Saxa', amt, unit: 'Tbsp', role: 'salt', mainSalt: true, note });
-  const SALT_EXPLAINER = 'Salt: these recipes use fine table salt, which packs roughly 12% more salt per spoon than the coarse salt in Traditional, and most blends (and chicken salt) contain salt too. Amounts are set to land near your Traditional level (about 1.45%). Check the ingredient list on each bag: if salt is listed first, drop the table salt a little.';
-  const FIRST_VERSION = { date: '2026-11-23', text: 'First version: preliminary ratios from your master list.' };
-  const CORIANDER_ADDED = { date: '2026-11-23', text: 'Added optional coriander seed (2 tsp per kg, unticked by default).' };
+  // Cure amounts are per 1000 g of raw meat. Seasoning add-on amounts are per 1000 g of finished biltong.
+  // `off: true` means unticked by default. `role` decides which review slider adjusts the ingredient (default: flavour).
+  const CHILLI = { name: 'Chilli flakes', brand: 'MasterFoods', amt: 1, unit: 'tsp', role: 'heat', note: 'crush finer so they stick' };
+  // saltEquiv: tsp of table salt that 1 tsp of this replaces, used when a recipe has a main salt to rebalance
+  const CHICKEN_SALT = { name: 'Chicken salt', brand: 'Green Valley', amt: 1, unit: 'tsp', role: 'salt', saltEquiv: 0.6, off: true, note: 'optional, adds salt on top of the cure' };
+  const sumac = (amt) => ({ name: 'Ground sumac', amt, unit: 'tsp' });
+  const blend = (name, amt = 3, unit = 'Tbsp') => ({ name, brand: 'Green Valley', amt, unit });
+  const SEASON_NOTES = [
+    'No salt is added: the biltong is already cured, and most blends contain salt.',
+    'Fine powder sticks best. Crush dried herbs and chilli flakes between your fingers or in a mortar first.',
+    'Anything that doesn\'t stick settles in the bag, so give it another shake before eating.',
+  ];
+  const SEASON_START = { date: '2026-12-11', text: 'Started as a seasoning add-on for finished Traditional biltong, shaken on in a bag after drying. About 3 Tbsp of seasoning per kg of finished biltong.' };
 
-  // Listed in recommended prep order
+  // The cure first, then seasoning add-ons in suggested order to try
   const RECIPES = [
     {
       id: 'traditional',
+      kind: 'cure',
       name: 'Traditional',
-      why: 'Your baseline recipe.',
+      why: 'Your base cure. Once it has dried, flavour a bag with a seasoning add-on.',
       ingredients: [
         { name: 'Brown (malt) or cider vinegar', amt: 2.5, unit: 'Tbsp', role: 'vinegar' },
         { name: 'Coarse salt', amt: 0.903125, unit: 'Tbsp', role: 'salt', note: 'about 1.45% of the meat weight' },
@@ -528,194 +542,139 @@
       ],
     },
     {
-      id: 'moroccan',
+      id: 'season-moroccan',
+      kind: 'season',
       name: 'Moroccan',
-      why: 'Most likely to succeed, as cumin and coriander build on biltong\'s own flavour.',
-      prep: true,
-      ingredients: [
-        MALT,
-        { name: 'Moroccan spice blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
-        { name: 'Ground sumac', amt: 1.5, unit: 'tsp' },
-        { ...CHILLI, amt: 1, note: 'lower here, the chilli paste adds heat' },
-        { name: 'Crushed chilli paste', brand: 'Woolworths', amt: 1, unit: 'tsp', role: 'heat', note: 'wet paste, stir into the vinegar' },
-        CORIANDER,
-        salt(0.7),
-      ],
-      notes: [
-        'Moroccan and sumac are a classic pairing, so this is probably your safest bet of the new lot.',
-        SALT_EXPLAINER,
-      ],
-      history: [FIRST_VERSION, CORIANDER_ADDED],
+      why: 'Cumin and coriander build on biltong\'s own flavour, so it\'s the safest place to start.',
+      ingredients: [blend('Moroccan spice blend'), sumac(2), CHILLI],
+      notes: ['Moroccan and sumac are a classic pairing; the sumac adds a lemony tang.', ...SEASON_NOTES],
+      history: [SEASON_START],
     },
     {
-      id: 'portuguese',
+      id: 'season-portuguese',
+      kind: 'season',
       name: 'Portuguese',
       why: 'Punchy peri-peri style with low risk.',
-      prep: true,
-      ingredients: [
-        MALT,
-        { name: 'Portuguese spice blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
-        CHILLI,
-        CORIANDER,
-        salt(0.7),
-      ],
-      notes: [
-        'Portuguese (peri-peri style) blends often carry chilli already. Taste a pinch of the blend before deciding whether to keep the full amount of flakes.',
-        SALT_EXPLAINER,
-      ],
-      history: [FIRST_VERSION, CORIANDER_ADDED],
+      ingredients: [blend('Portuguese spice blend'), { ...CHILLI, amt: 1.5, note: 'taste the blend first, it may already be hot' }],
+      notes: SEASON_NOTES,
+      history: [SEASON_START],
     },
     {
-      id: 'satay',
+      id: 'season-satay',
+      kind: 'season',
       name: 'Satay',
-      why: 'The biggest gamble and the most to learn. A good one to test the coriander on.',
-      prep: true,
-      ingredients: [
-        MALT,
-        { name: 'Satay seasoning', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
-        CHICKEN_SALT,
-        { ...CHILLI, amt: 1, off: true, note: 'not on your list, tick for a chilli version' },
-        CORIANDER,
-        salt(0.5, 'lower because of the chicken salt'),
-      ],
-      notes: [
-        'Satay seasonings usually contain peanut and sugar (check the label). Peanut fat can turn stale over a few weeks, so eat this batch on the earlier side.',
-        SALT_EXPLAINER,
-      ],
-      history: [FIRST_VERSION, CORIANDER_ADDED],
+      why: 'The biggest gamble and the most to learn.',
+      ingredients: [blend('Satay seasoning'), CHICKEN_SALT, { ...CHILLI, off: true, note: 'optional, for a chilli version' }],
+      notes: ['Satay seasonings usually contain peanut and sugar (check the label). Peanut fat can turn stale, so eat this bag on the earlier side.', ...SEASON_NOTES],
+      history: [SEASON_START],
     },
     {
-      id: 'italian',
-      name: 'Italian',
-      why: 'Tests the balsamic and dry pesto ideas.',
-      prep: true,
-      switches: [
-        { key: 'vinegar', label: 'Vinegar', options: [['malt', 'Malt'], ['balsamic', 'Balsamic']] },
-        { key: 'pesto', label: 'Pesto', options: [['wet', 'Wet'], ['dry', 'Dry']] },
-      ],
+      id: 'season-italian',
+      kind: 'season',
+      name: 'Italian herb',
+      mist: 'malt vinegar, or balsamic for a sweet-sour pesto note',
+      why: 'A dry pesto style: basil, garlic and Italian herbs.',
       ingredients: [
-        { ...MALT, when: { vinegar: 'malt' } },
-        { when: { vinegar: 'balsamic' }, name: 'Balsamic vinegar', brand: 'Mazzetti', amt: 2.5, unit: 'Tbsp', role: 'vinegar' },
-        { name: 'Lamb & Beef blend', brand: 'Green Valley', amt: 1, unit: 'Tbsp' },
-        { name: 'Italian herb blend', brand: 'MasterFoods', amt: 1, unit: 'Tbsp' },
-        { when: { pesto: 'wet' }, name: 'Pesto alla Genovese', brand: 'Barilla', amt: 1, unit: 'Tbsp', note: 'stir into the vinegar, see notes' },
-        { when: { pesto: 'wet' }, name: 'Vegan pesto', brand: 'Barilla', amt: 1, unit: 'Tbsp', off: true, note: 'cheese-free swap for the Genovese' },
-        { when: { pesto: 'dry' }, name: 'Dried basil', amt: 1.5, unit: 'Tbsp', note: 'the main pesto flavour' },
-        { when: { pesto: 'dry' }, name: 'Garlic powder', amt: 1, unit: 'tsp' },
+        { name: 'Italian herb blend', brand: 'MasterFoods', amt: 2, unit: 'Tbsp' },
+        { name: 'Dried basil', amt: 1, unit: 'Tbsp', note: 'the pesto flavour' },
+        { name: 'Garlic powder', amt: 1.5, unit: 'tsp' },
+        blend('Lamb & Beef blend', 1.5, 'tsp'),
         CHILLI,
-        { name: 'Rosemary leaves', brand: 'MasterFoods', amt: 1, unit: 'tsp', off: true, note: 'my suggestion, crush them first' },
-        salt(0.7),
+        { name: 'Rosemary leaves', brand: 'MasterFoods', amt: 1, unit: 'tsp', off: true, note: 'optional, crush very fine' },
       ],
-      notes: [
-        { when: { pesto: 'wet' }, text: 'Pesto is the riskiest ingredient on your list. Its oil slows drying and can go rancid, and an oily coating is where mould gets a foothold on air-dried meat. Keep it to a small amount mixed through the vinegar (not smeared on), give this batch extra airflow, and eat it within a couple of weeks. Bin anything with fuzzy mould. Switch to Dry above for the oil-free version.' },
-        { when: { pesto: 'dry' }, text: 'Dry pesto gives the basil and garlic flavour without the oil. Pine nuts are left out on purpose, as they are mostly fat.' },
-        { when: { vinegar: 'balsamic' }, text: 'Balsamic is sweeter and darker than malt, so expect a stickier surface and possibly an extra day of drying. Splitting one batch in half (malt vs balsamic) gives you the cleanest comparison.' },
-        SALT_EXPLAINER,
-      ],
-      history: [
-        { date: '2026-11-23', text: 'First version: preliminary ratios from your master list, with wet pesto and balsamic as a tickbox swap.' },
-        { date: '2026-11-23', text: 'Added a Wet/Dry pesto switch. Dry uses dried basil (1.5 Tbsp) and garlic powder (1 tsp) per kg, plus optional dry parmesan.' },
-        { date: '2026-11-23', text: 'Removed the parmesan. Malt vs balsamic became a switch.' },
-      ],
+      notes: ['Misting with balsamic instead of malt vinegar gives a sweet-sour note that suits the herbs.', ...SEASON_NOTES],
+      history: [SEASON_START],
     },
     {
-      id: 'herb-lime',
+      id: 'season-herb-lime',
+      kind: 'season',
       name: 'Herb & Lime',
-      why: 'Bright and fresh, and a good test for the coriander.',
-      prep: true,
-      ingredients: [
-        MALT,
-        { name: 'Herb & Lime blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
-        CHILLI,
-        { ...CHICKEN_SALT, off: true, note: 'crossed out on your list; ticking it lowers the table salt to match' },
-        CORIANDER,
-        salt(0.7),
-      ],
-      notes: [
-        'If the lime comes through weak once dried, increase the blend next time rather than the salt.',
-        SALT_EXPLAINER,
-      ],
-      history: [FIRST_VERSION, CORIANDER_ADDED],
+      why: 'Bright and fresh.',
+      ingredients: [blend('Herb & Lime blend'), CHILLI],
+      notes: SEASON_NOTES,
+      history: [SEASON_START],
     },
     {
-      id: 'lamb-beef',
+      id: 'season-lamb-beef',
+      kind: 'season',
       name: 'Lamb & Beef',
       why: 'Close to Traditional, so there is less to learn from it.',
-      prep: true,
-      ingredients: [
-        MALT,
-        { name: 'Lamb & Beef blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
-        { name: 'Ground sumac', amt: 1, unit: 'tsp' },
-        { ...CHILLI, note: 'untick for the non-chilli version' },
-        CORIANDER,
-        salt(0.7),
-      ],
-      notes: [SALT_EXPLAINER],
-      history: [FIRST_VERSION, CORIANDER_ADDED],
+      ingredients: [blend('Lamb & Beef blend'), sumac(1), { ...CHILLI, note: 'untick for the non-chilli version' }],
+      notes: SEASON_NOTES,
+      history: [SEASON_START],
     },
     {
-      id: 'cajun',
+      id: 'season-cajun',
+      kind: 'season',
       name: 'Cajun',
-      why: 'Tasty but jerky-like. The Moroccan add-in is a side test.',
-      prep: true,
+      why: 'Smoky and punchy. The Moroccan add-in is a side test.',
       ingredients: [
-        MALT,
-        { name: 'Cajun spice blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
-        { ...CHILLI, amt: 1, note: 'lower here, Cajun already has cayenne' },
+        blend('Cajun spice blend'),
+        { ...CHILLI, amt: 0.5, note: 'Cajun already has cayenne' },
         CHICKEN_SALT,
         { name: 'Moroccan spice blend', brand: 'Green Valley', amt: 1, unit: 'tsp', off: true, note: 'unconfirmed on your list' },
-        CORIANDER,
-        salt(0.5, 'lower because of the chicken salt'),
       ],
-      notes: [
-        'Moroccan blends usually lean on cumin and warm spices like cinnamon, which can muddy Cajun\'s smoky paprika and garlic profile. Worth trying on a few strips only before committing a whole batch.',
-        SALT_EXPLAINER,
-      ],
-      history: [FIRST_VERSION, CORIANDER_ADDED],
+      notes: ['Moroccan blends lean on cumin and warm spices like cinnamon, which can muddy Cajun\'s smoky paprika. Try it on a few pieces first.', ...SEASON_NOTES],
+      history: [SEASON_START],
     },
     {
-      id: 'mexican',
+      id: 'season-mexican',
+      kind: 'season',
       name: 'Mexican',
-      why: 'A busy recipe. Use what you have learned about heat from earlier batches.',
-      prep: true,
+      why: 'A busy mix. Use what you have learned about heat from earlier bags.',
       ingredients: [
-        MALT,
-        { name: 'Mexican spice blend', brand: 'Green Valley', amt: 1, unit: 'Tbsp' },
-        { name: 'Mexican Chilli spice blend', brand: 'MasterFoods, medium', amt: 1.5, unit: 'tsp', role: 'heat' },
-        { ...CHILLI, amt: 1, note: 'lower here, the chilli blend adds heat' },
-        { name: 'Crushed chilli paste', brand: 'Woolworths', amt: 1, unit: 'tsp', role: 'heat', off: true, note: 'crossed out on your list' },
-        { name: 'Ground sumac', amt: 1, unit: 'tsp' },
+        blend('Mexican spice blend', 2),
+        { name: 'Mexican Chilli spice blend', brand: 'MasterFoods, medium', amt: 2, unit: 'tsp', role: 'heat' },
+        { ...CHILLI, amt: 0.5, note: 'lower here, the chilli blend adds heat' },
+        sumac(1),
         CHICKEN_SALT,
-        CORIANDER,
-        salt(0.5, 'lower again because of the chicken salt'),
       ],
-      notes: [
-        'This one stacks the most heat sources (two chilli blends plus flakes). Untick the chilli flakes for the non-chilli-flake version; it will still have some warmth.',
-        'Sumac adds a lemony tang that plays well with the cumin in Mexican blends.',
-        SALT_EXPLAINER,
-      ],
-      history: [FIRST_VERSION, CORIANDER_ADDED],
+      notes: ['This one stacks the most heat sources. Untick the chilli flakes for a milder bag.', ...SEASON_NOTES],
+      history: [SEASON_START],
     },
     {
-      id: 'american-bbq',
+      id: 'season-american-bbq',
+      kind: 'season',
       name: 'American BBQ',
-      why: 'The least distinct from jerky, so it goes last.',
-      prep: true,
-      ingredients: [
-        MALT,
-        { name: 'American BBQ blend', brand: 'Green Valley', amt: 1.5, unit: 'Tbsp' },
-        { name: 'Lamb & Beef blend', brand: 'Green Valley', amt: 1.5, unit: 'tsp' },
-        CHILLI,
-        CORIANDER,
-        salt(0.6, 'lower again, BBQ blends are usually salty'),
-      ],
-      notes: [
-        'BBQ blends usually contain sugar as well as salt, which can leave the surface a little tacky. Give it good airflow.',
-        SALT_EXPLAINER,
-      ],
-      history: [FIRST_VERSION, CORIANDER_ADDED],
+      why: 'The least distinct from store-bought jerky, so it goes last.',
+      ingredients: [blend('American BBQ blend'), blend('Lamb & Beef blend', 1.5, 'tsp'), CHILLI],
+      notes: ['BBQ blends usually contain sugar, which can clump. Break up any lumps before it goes in the bag.', ...SEASON_NOTES],
+      history: [SEASON_START],
     },
   ];
+
+  // Ids used when the flavours were cures (before 2026-12-11); their records are shown read-only in History
+  const OLD_FLAVOUR_CURES = {
+    moroccan: 'Moroccan', portuguese: 'Portuguese', satay: 'Satay', italian: 'Italian', 'herb-lime': 'Herb & Lime',
+    'lamb-beef': 'Lamb & Beef', cajun: 'Cajun', mexican: 'Mexican', 'american-bbq': 'American BBQ',
+  };
+
+  const KIND_TEXT = {
+    cure: {
+      eyebrow: 'Cure',
+      weighTitle: 'Weigh your meat',
+      weighNote: 'Beef: silverside or topside/rump',
+      measureTitle: 'Measure the mix',
+      doneTitle: 'All done?',
+      doneText: '',
+      doneBtn: 'Batch complete',
+      notePlaceholder: 'e.g. 45 min vinegar bath',
+      defaultWeight: 1000,
+      step: 50,
+    },
+    season: {
+      eyebrow: 'Seasoning add-on',
+      weighTitle: 'Weigh your finished biltong',
+      weighNote: 'The dried biltong going into the bag',
+      measureTitle: 'Mix the seasoning',
+      doneTitle: 'Bag and shake',
+      doneText: 'Put the biltong and seasoning in a zip-lock bag, trap some air, seal it and shake for 30 seconds until evenly coated. Leave it sealed for an hour so the flavour settles in.',
+      doneBtn: 'Log this bag',
+      notePlaceholder: 'e.g. misted with malt vinegar',
+      defaultWeight: 200,
+      step: 25,
+    },
+  };
 
   // value runs from -2 (left label) to +2 (right label); factor = 1 - value * step
   const DIMENSIONS = [
@@ -751,6 +710,7 @@
     s.adjustments = s.adjustments || {};
     s.reviews = s.reviews || {};
     s.batches = s.batches || {};
+    s.weights = s.weights || {};
     return s;
   }
 
@@ -1061,6 +1021,17 @@
     return isNaN(w) || w < 0 ? 0 : w;
   }
 
+  // Cures and add-ons each remember their own weight (raw meat vs a bag of finished biltong)
+  function currentWeight(recipe) {
+    const saved = state.weights[recipe.kind];
+    return saved > 0 ? saved : KIND_TEXT[recipe.kind].defaultWeight;
+  }
+
+  function rememberWeight() {
+    state.weights[currentRecipe().kind] = getWeight();
+    saveState();
+  }
+
   const pad = (n) => String(n).padStart(2, '0');
 
   function todayISO() {
@@ -1139,8 +1110,24 @@
     const selected = currentSwitches(recipe);
     renderSwitches(recipe, selected);
 
-    // Number the visible steps (the bath step only shows for recipes that use it)
-    document.getElementById('bath-step').hidden = !recipe.prep;
+    const text = KIND_TEXT[recipe.kind];
+    const isSeason = recipe.kind === 'season';
+    document.getElementById('weigh-title').textContent = text.weighTitle;
+    document.getElementById('weigh-note').textContent = text.weighNote;
+    document.getElementById('measure-title').textContent = text.measureTitle;
+    document.getElementById('done-title').textContent = text.doneTitle;
+    document.getElementById('done-text').textContent = text.doneText;
+    document.getElementById('done-text').hidden = !text.doneText;
+    document.getElementById('batch-complete').textContent = text.doneBtn;
+    document.getElementById('batch-note').placeholder = text.notePlaceholder;
+    document.getElementById('mist-step').hidden = !isSeason;
+    document.getElementById('mist-text').textContent = 'Lightly spray the biltong with ' + (recipe.mist || 'malt vinegar') +
+      ', then let it sit for a minute until tacky, not wet. This helps the seasoning stick.';
+    document.getElementById('season-hint').hidden = isSeason;
+    weightInput.step = text.step;
+    weightInput.value = currentWeight(recipe);
+
+    // Number the visible steps
     let n = 0;
     document.querySelectorAll('#tab-recipe .step').forEach((step) => {
       if (!step.hidden) step.querySelector('[data-step]').textContent = ++n;
@@ -1213,8 +1200,9 @@
     noteInput.value = '';
     renderAll();
     populateBatchSelect(true);
-    status.textContent = 'Saved: ' + weight + ' g of ' + recipe.name + ' (v' + batch.version + ') on ' + formatDate(batch.date) +
-      '. Review it in the Reviews tab once it has dried.';
+    status.textContent = recipe.kind === 'season'
+      ? 'Saved: ' + weight + ' g bag of ' + recipe.name + ' (v' + batch.version + ') on ' + formatDate(batch.date) + '. Review it in the Reviews tab once you\'ve tried it.'
+      : 'Saved: ' + weight + ' g of ' + recipe.name + ' (v' + batch.version + ') on ' + formatDate(batch.date) + '. Review it in the Reviews tab once it has dried.';
   }
 
   // ---------- Reviews tab ----------
@@ -1537,9 +1525,12 @@
 
   function renderTop() {
     const recipe = currentRecipe();
-    const rank = RECIPES.indexOf(recipe);
+    const addOns = RECIPES.filter((r) => r.kind === 'season');
+    document.getElementById('kind-eyebrow').textContent = KIND_TEXT[recipe.kind].eyebrow;
     document.getElementById('recipe-name').textContent = recipe.name;
-    document.getElementById('rank-badge').textContent = rank === 0 ? 'Baseline' : 'Prep #' + rank + ' of ' + (RECIPES.length - 1);
+    document.getElementById('rank-badge').textContent = recipe.kind === 'season'
+      ? 'Try #' + (addOns.indexOf(recipe) + 1) + ' of ' + addOns.length
+      : 'Base recipe';
     document.getElementById('version-badge').textContent = 'Version ' + versions(recipe).length;
     document.getElementById('rank-note').textContent = recipe.why;
     const reviewCount = (state.reviews[recipe.id] || []).length;
@@ -1553,6 +1544,27 @@
     renderBatchList();
     renderReviewList();
     renderHistory();
+    renderArchive();
+  }
+
+  // Read-only view of records saved while the flavours were cures
+  function renderArchive() {
+    const sections = Object.entries(OLD_FLAVOUR_CURES).map(([id, name]) => {
+      const batches = state.batches[id] || [];
+      const reviews = state.reviews[id] || [];
+      if (!batches.length && !reviews.length) return null;
+      return el('div', { className: 'review' },
+        el('div', { className: 'review-meta' }, el('strong', { textContent: name + ' (flavour cure)' })),
+        ...batches.map((b) => el('p', { textContent: 'Batch ' + formatDate(b.date) + ', ' + b.weight + ' g' + (b.note ? ': ' + b.note : '') })),
+        ...reviews.map((r) => {
+          const tags = DIMENSIONS.filter((d) => r.sliders[d.key]).map((d) => sliderText(d, r.sliders[d.key]));
+          return el('p', {},
+            el('strong', { textContent: 'Review ' + formatDate(r.batchDate) + ' (' + r.who + ')' + (r.rating ? ', ' + r.rating + '/5' : '') + ': ' }),
+            [tags.join(', '), r.liked && 'Liked: ' + r.liked, r.disliked && 'Didn\'t like: ' + r.disliked].filter(Boolean).join('. ') || 'No notes');
+        }));
+    }).filter(Boolean);
+    document.getElementById('archive-card').hidden = sections.length === 0;
+    document.getElementById('archive-list').replaceChildren(...sections);
   }
 
   function showTab(tab) {
@@ -1564,9 +1576,10 @@
     window.scrollTo(0, 0);
   }
 
-  RECIPES.forEach((r, i) => {
-    recipeSelect.append(el('option', { value: r.id, textContent: i === 0 ? r.name + ' (baseline)' : i + '. ' + r.name }));
-  });
+  const seasonings = RECIPES.filter((r) => r.kind === 'season');
+  recipeSelect.append(
+    el('optgroup', { label: 'Cure' }, ...RECIPES.filter((r) => r.kind === 'cure').map((r) => el('option', { value: r.id, textContent: r.name }))),
+    el('optgroup', { label: 'Seasoning add-ons (after drying)' }, ...seasonings.map((r, i) => el('option', { value: r.id, textContent: (i + 1) + '. ' + r.name }))));
   if (RECIPES.some((r) => r.id === state.recipe)) recipeSelect.value = state.recipe;
 
   recipeSelect.addEventListener('change', () => {
@@ -1582,14 +1595,19 @@
     renderRecipeTab();
   });
   document.getElementById('inc').addEventListener('click', () => {
-    weightInput.value = getWeight() + 50;
+    weightInput.value = getWeight() + Number(weightInput.step);
     updateAmounts();
+    rememberWeight();
   });
   document.getElementById('dec').addEventListener('click', () => {
-    weightInput.value = Math.max(0, getWeight() - 50);
+    weightInput.value = Math.max(0, getWeight() - Number(weightInput.step));
     updateAmounts();
+    rememberWeight();
   });
-  weightInput.addEventListener('input', updateAmounts);
+  weightInput.addEventListener('input', () => {
+    updateAmounts();
+    rememberWeight();
+  });
   weightInput.addEventListener('change', () => {
     if (!selectedBatch()) document.getElementById('rv-weight').value = getWeight();
   });
