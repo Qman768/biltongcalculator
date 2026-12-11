@@ -178,13 +178,6 @@
   ul.ingredients li.done .spoon { opacity: 0.5; }
   ul.ingredients li.removed .name { opacity: 0.45; text-decoration: line-through; }
   ul.ingredients li.removed input[type="checkbox"] { visibility: hidden; }
-  .row-toggle {
-    display: block;
-    padding-top: 4px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--accent);
-  }
   .spoon-off { font-size: 0.8rem; color: #666; white-space: nowrap; }
   .progress { margin-left: auto; font-size: 0.8rem; font-weight: 600; color: #666; white-space: nowrap; }
   .progress.complete { color: var(--ok); }
@@ -383,6 +376,7 @@
       <div class="step-head"><span class="num" data-step></span><span class="step-title" id="measure-title">Measure the mix</span><span class="progress" id="measure-progress"></span></div>
       <div id="switches"></div>
       <ul class="ingredients" id="ingredients"></ul>
+      <div class="hint">Tap a name to remove it or add it back.</div>
       <div class="link-row">
         <button class="link-btn" id="clear-added" hidden>Clear ticks</button>
         <button class="link-btn" id="reset" hidden>Restore default ingredients</button>
@@ -1182,8 +1176,7 @@
         el('span', { className: 'name' },
           ing.name,
           details ? el('small', { textContent: details }) : null,
-          swapNote ? el('small', { className: 'swap', textContent: swapNote }) : null),
-        el('span', { className: 'row-toggle', textContent: inRecipe ? 'Tap to remove' : ing.off ? 'Tap to add to recipe' : 'Tap to add back' }));
+          swapNote ? el('small', { className: 'swap', textContent: swapNote }) : null));
       name.setAttribute('aria-label', (inRecipe ? 'Remove ' : 'Add ') + ing.name + (inRecipe ? ' from the recipe' : ' to the recipe'));
       name.addEventListener('click', () => {
         state.ticks[recipe.id] = state.ticks[recipe.id] || {};
