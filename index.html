@@ -95,19 +95,51 @@
     font-weight: 700;
   }
   .weigh { display: flex; align-items: center; justify-content: center; gap: 16px; }
-  .weigh button {
-    width: 46px;
-    height: 46px;
-    border-radius: 50%;
-    border: 2px solid var(--accent);
-    background: #fff;
-    color: var(--accent);
-    font-size: 1.4rem;
-    font-weight: 700;
-    cursor: pointer;
-    flex-shrink: 0;
+  .wheel {
+    position: relative;
+    height: 58px;
+    margin-top: 10px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    overflow: hidden;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent);
   }
-  .weigh button:active { background: var(--accent-soft); }
+  .wheel.dragging { cursor: grabbing; }
+  .wheel:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .wheel-tick {
+    position: absolute;
+    bottom: 0;
+    width: 2px;
+    height: 12px;
+    margin-left: -1px;
+    background: #a8958c;
+    border-radius: 1px;
+  }
+  .wheel-tick.mid { height: 19px; }
+  .wheel-tick.major { height: 26px; background: var(--accent); }
+  .wheel-label {
+    position: absolute;
+    top: 7px;
+    transform: translateX(-50%);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #555;
+  }
+  .wheel-marker {
+    position: absolute;
+    left: 50%;
+    top: 24px;
+    bottom: 0;
+    width: 4px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
   .weigh .val { display: flex; align-items: baseline; gap: 4px; }
   .weigh input {
     width: 4.2ch;
@@ -365,9 +397,11 @@
     <div class="step">
       <div class="step-head"><span class="num" data-step></span><span class="step-title" id="weigh-title">Weigh your meat</span></div>
       <div class="weigh">
-        <button id="dec" aria-label="Less">&minus;</button>
-        <div class="val"><input id="weight" type="number" inputmode="numeric" value="1000" min="0" step="50" aria-label="Weight in grams"><small>g</small></div>
-        <button id="inc" aria-label="More">+</button>
+        <div class="val"><input id="weight" type="number" inputmode="numeric" value="1000" min="0" step="5" aria-label="Weight in grams"><small>g</small></div>
+      </div>
+      <div class="wheel" id="wheel" role="slider" tabindex="0" aria-label="Drag to adjust the weight in 5 gram steps" aria-valuemin="0">
+        <div class="wheel-ticks" id="wheel-ticks"></div>
+        <div class="wheel-marker"></div>
       </div>
       <div class="meat-note" id="weigh-note">Beef: silverside or topside/rump</div>
     </div>
@@ -681,7 +715,6 @@
       doneBtn: 'Batch complete',
       notePlaceholder: 'e.g. 45 min vinegar bath',
       defaultWeight: 1000,
-      step: 50,
     },
     season: {
       eyebrow: 'Seasoning add-on',
@@ -693,7 +726,6 @@
       doneBtn: 'Log this bag',
       notePlaceholder: 'e.g. who it went to',
       defaultWeight: 200,
-      step: 25,
     },
   };
 
@@ -1055,6 +1087,80 @@
     return saved > 0 ? saved : KIND_TEXT[recipe.kind].defaultWeight;
   }
 
+  // ---------- Weight wheel: drag sideways, 5 g per notch ----------
+
+  const WHEEL_GRAMS = 5;
+  const WHEEL_PX = 14; // distance between notches
+  const wheel = document.getElementById('wheel');
+
+  // offsetPx lets the ruler follow the finger between notches while dragging
+  function renderWheel(offsetPx) {
+    const weight = getWeight();
+    const center = (wheel.clientWidth || 320) / 2;
+    const span = Math.ceil(center / WHEEL_PX) + 2;
+    const base = Math.round(weight / WHEEL_GRAMS) * WHEEL_GRAMS;
+    const marks = [];
+    for (let k = -span; k <= span; k++) {
+      const g = base + k * WHEEL_GRAMS;
+      if (g < 0) continue;
+      const x = center + ((g - weight) / WHEEL_GRAMS) * WHEEL_PX + offsetPx;
+      const kind = g % 50 === 0 ? ' major' : g % 25 === 0 ? ' mid' : '';
+      marks.push(el('div', { className: 'wheel-tick' + kind, style: 'left:' + x + 'px' }));
+      if (g % 50 === 0) marks.push(el('div', { className: 'wheel-label', textContent: g, style: 'left:' + x + 'px' }));
+    }
+    document.getElementById('wheel-ticks').replaceChildren(...marks);
+    weightInput.style.width = Math.max(2, String(weightInput.value).length) + 0.4 + 'ch';
+    wheel.setAttribute('aria-valuenow', weight);
+    wheel.setAttribute('aria-valuetext', weight + ' grams');
+  }
+
+  function setupWheel() {
+    let drag = null;
+
+    wheel.addEventListener('pointerdown', (e) => {
+      drag = { x: e.clientX, start: Math.round(getWeight() / WHEEL_GRAMS) * WHEEL_GRAMS };
+      wheel.setPointerCapture(e.pointerId);
+      wheel.classList.add('dragging');
+    });
+
+    wheel.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      // Like a ruler: dragging left brings bigger numbers in from the right
+      const steps = Math.round(-dx / WHEEL_PX);
+      const wanted = drag.start + steps * WHEEL_GRAMS;
+      const weight = Math.max(0, wanted);
+      if (weight !== getWeight()) {
+        weightInput.value = weight;
+        updateAmounts();
+        if (navigator.vibrate) navigator.vibrate(4);
+      }
+      renderWheel(wanted < 0 ? 0 : dx + steps * WHEEL_PX);
+    });
+
+    const end = () => {
+      if (!drag) return;
+      drag = null;
+      wheel.classList.remove('dragging');
+      renderWheel(0);
+      rememberWeight();
+    };
+    wheel.addEventListener('pointerup', end);
+    wheel.addEventListener('pointercancel', end);
+
+    wheel.addEventListener('keydown', (e) => {
+      const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+      if (!dir) return;
+      e.preventDefault();
+      weightInput.value = Math.max(0, Math.round(getWeight() / WHEEL_GRAMS) * WHEEL_GRAMS + dir * WHEEL_GRAMS);
+      updateAmounts();
+      renderWheel(0);
+      rememberWeight();
+    });
+
+    window.addEventListener('resize', () => renderWheel(0));
+  }
+
   function rememberWeight() {
     state.weights[currentRecipe().kind] = getWeight();
     saveState();
@@ -1144,8 +1250,8 @@
     document.getElementById('batch-complete').textContent = text.doneBtn;
     document.getElementById('batch-note').placeholder = text.notePlaceholder;
     document.getElementById('season-hint').hidden = isSeason;
-    weightInput.step = text.step;
     weightInput.value = currentWeight(recipe);
+    renderWheel(0);
 
     // Number the visible steps
     let n = 0;
@@ -1631,6 +1737,7 @@
     ['recipe', 'reviews', 'history'].forEach((t) => {
       document.getElementById('tab-' + t).hidden = t !== tab;
     });
+    if (tab === 'recipe') renderWheel(0);
     window.scrollTo(0, 0);
   }
 
@@ -1657,19 +1764,11 @@
     saveState();
     renderRecipeTab();
   });
-  document.getElementById('inc').addEventListener('click', () => {
-    weightInput.value = getWeight() + Number(weightInput.step);
-    updateAmounts();
-    rememberWeight();
-  });
-  document.getElementById('dec').addEventListener('click', () => {
-    weightInput.value = Math.max(0, getWeight() - Number(weightInput.step));
-    updateAmounts();
-    rememberWeight();
-  });
+  setupWheel();
   weightInput.addEventListener('input', () => {
     updateAmounts();
     rememberWeight();
+    renderWheel(0);
   });
   weightInput.addEventListener('change', () => {
     if (!selectedBatch()) document.getElementById('rv-weight').value = getWeight();
