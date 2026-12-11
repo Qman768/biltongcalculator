@@ -157,13 +157,29 @@
   }
   ul.ingredients input[type="checkbox"]:checked { background: var(--ok); border-color: var(--ok); }
   ul.ingredients input[type="checkbox"]:checked::after { content: '\2713'; color: #fff; font-size: 15px; font-weight: 700; }
-  ul.ingredients .name { flex: 1; font-weight: 600; line-height: 1.25; cursor: pointer; }
+  ul.ingredients .name { display: block; font-weight: 600; line-height: 1.25; cursor: pointer; }
   ul.ingredients .name small { display: block; font-weight: 400; color: #666; font-size: 0.75rem; margin-top: 2px; }
   ul.ingredients .name small.swap { color: var(--warn); font-weight: 600; }
   ul.ingredients .spoon { text-align: right; font-weight: 800; color: var(--accent); font-size: 0.95rem; white-space: nowrap; cursor: pointer; }
   ul.ingredients .spoon small { display: block; font-weight: 500; color: #666; font-size: 0.7rem; margin-top: 2px; }
-  ul.ingredients li.off { opacity: 0.4; }
-  ul.ingredients li.off .name { text-decoration: line-through; }
+  ul.ingredients .name-wrap { flex: 1; min-width: 0; }
+  ul.ingredients li.done .name-wrap .name,
+  ul.ingredients li.done .spoon { opacity: 0.5; }
+  ul.ingredients li.removed .name { opacity: 0.45; text-decoration: line-through; }
+  ul.ingredients li.removed input[type="checkbox"] { visibility: hidden; }
+  .row-toggle {
+    background: none;
+    border: none;
+    padding: 4px 0 0 0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent);
+    cursor: pointer;
+  }
+  .spoon-off { font-size: 0.8rem; color: #666; white-space: nowrap; }
+  .progress { margin-left: auto; font-size: 0.8rem; font-weight: 600; color: #666; white-space: nowrap; }
+  .progress.complete { color: var(--ok); }
+  .link-row { display: flex; flex-wrap: wrap; gap: 18px; }
 
   .variant { display: flex; align-items: center; gap: 12px; margin: 0 0 12px 0; }
   .variant span { font-weight: 700; font-size: 0.9rem; min-width: 64px; }
@@ -355,10 +371,13 @@
     </div>
 
     <div class="step">
-      <div class="step-head"><span class="num" data-step></span><span class="step-title" id="measure-title">Measure the mix</span></div>
+      <div class="step-head"><span class="num" data-step></span><span class="step-title" id="measure-title">Measure the mix</span><span class="progress" id="measure-progress"></span></div>
       <div id="switches"></div>
       <ul class="ingredients" id="ingredients"></ul>
-      <button class="link-btn" id="reset">Reset ticks to default</button>
+      <div class="link-row">
+        <button class="link-btn" id="clear-added" hidden>Clear ticks</button>
+        <button class="link-btn" id="reset" hidden>Restore default ingredients</button>
+      </div>
     </div>
 
     <div class="step">
@@ -710,6 +729,7 @@
     s.reviews = s.reviews || {};
     s.batches = s.batches || {};
     s.weights = s.weights || {};
+    s.added = s.added || {}; // checklist ticks while measuring, cleared when a batch is logged
     return s;
   }
 
@@ -950,9 +970,15 @@
     return !item.when || Object.entries(item.when).every(([key, val]) => selected[key] === val);
   }
 
-  function isTicked(recipe, ing) {
+  // Whether an ingredient is part of the recipe (Remove / Add back). Stored in state.ticks for older data.
+  function isIncluded(recipe, ing) {
     const saved = (state.ticks[recipe.id] || {})[ing.name];
     return saved === undefined ? !ing.off : saved;
+  }
+
+  // Checklist tick: "I've added this", no effect on amounts
+  function isAdded(recipe, ing) {
+    return !!(state.added[recipe.id] || {})[ing.name];
   }
 
   function formatAmount(n) {
@@ -1080,28 +1106,23 @@
 
   const TSP_PER = { tsp: 1, Tbsp: 3 };
 
-  // The main salt absorbs any salt-containing extra that differs from its default tick,
-  // so total salt stays steady (default-on unticked: add its salt; default-off ticked: remove it).
-  function amountWithSaltSwap(recipe, ing, selected) {
+  // In a seasoning add-on, a removed default spice or chilli is shared across the remaining flavour
+  // ingredients (by their size), so the bag keeps the same coverage without gaining heat. Optional
+  // extras that are added go on top. Cures never redistribute: their salt and vinegar keep it safe.
+  function adjustedAmount(recipe, ing, selected) {
     const base = effectiveAmt(recipe, ing);
-    if (!ing.mainSalt) return { amt: base, note: null };
-    let deltaTsp = 0;
-    const added = [];
-    const removed = [];
-    recipe.ingredients
-      .filter((o) => o.saltEquiv && matches(o, selected))
-      .forEach((o) => {
-        const ticked = isTicked(recipe, o);
-        if (ticked === !o.off) return;
-        const saltTsp = effectiveAmt(recipe, o) * TSP_PER[o.unit] * o.saltEquiv;
-        deltaTsp += ticked ? -saltTsp : saltTsp;
-        (ticked ? removed : added).push(o.name.toLowerCase());
-      });
-    if (!deltaTsp) return { amt: base, note: null };
-    const note = added.length
-      ? 'raised to make up for the unticked ' + added.join(' and ')
-      : 'lowered because ' + removed.join(' and ') + ' is ticked';
-    return { amt: Math.max(0, base + deltaTsp / TSP_PER[ing.unit]), note };
+    if (recipe.kind !== 'season' || roleOf(ing) !== 'flavour' || !isIncluded(recipe, ing)) return { amt: base, note: null };
+    const active = recipe.ingredients.filter((o) => matches(o, selected));
+    const tspOf = (o) => effectiveAmt(recipe, o) * TSP_PER[o.unit];
+    const removed = active.filter((o) => !o.off && !isIncluded(recipe, o) && ['flavour', 'heat'].includes(roleOf(o)));
+    const receivers = active.filter((o) => isIncluded(recipe, o) && roleOf(o) === 'flavour');
+    const receiverTsp = receivers.reduce((n, o) => n + tspOf(o), 0);
+    if (!removed.length || !receiverTsp) return { amt: base, note: null };
+    const freedTsp = removed.reduce((n, o) => n + tspOf(o), 0);
+    return {
+      amt: base + (freedTsp * tspOf(ing) / receiverTsp) / TSP_PER[ing.unit],
+      note: 'raised to fill in for the removed ' + removed.map((o) => o.name.toLowerCase()).join(' and '),
+    };
   }
 
   function renderRecipeTab() {
@@ -1131,28 +1152,49 @@
 
     list.replaceChildren();
     recipe.ingredients.filter((ing) => matches(ing, selected)).forEach((ing, i) => {
+      const inRecipe = isIncluded(recipe, ing);
       const li = el('li');
-      const box = el('input', { type: 'checkbox', id: 'ing-' + i, checked: isTicked(recipe, ing) });
-      li.classList.toggle('off', !box.checked);
+      li.classList.toggle('removed', !inRecipe);
+      const box = el('input', { type: 'checkbox', id: 'ing-' + i, checked: inRecipe && isAdded(recipe, ing), disabled: !inRecipe });
+      box.setAttribute('aria-label', 'Added ' + ing.name);
+      li.classList.toggle('done', box.checked);
       box.addEventListener('change', () => {
+        state.added[recipe.id] = state.added[recipe.id] || {};
+        state.added[recipe.id][ing.name] = box.checked;
+        li.classList.toggle('done', box.checked);
+        saveState();
+        renderProgress();
+      });
+
+      const toggle = el('button', { className: 'row-toggle', textContent: inRecipe ? 'Remove' : ing.off ? 'Add to recipe' : 'Add back' });
+      toggle.addEventListener('click', () => {
         state.ticks[recipe.id] = state.ticks[recipe.id] || {};
-        state.ticks[recipe.id][ing.name] = box.checked;
+        state.ticks[recipe.id][ing.name] = !inRecipe;
+        if (inRecipe && state.added[recipe.id]) delete state.added[recipe.id][ing.name];
         saveState();
         renderRecipeTab();
       });
 
-      const { amt, note: swapNote } = amountWithSaltSwap(recipe, ing, selected);
+      const { amt, note: swapNote } = adjustedAmount(recipe, ing, selected);
       const details = [ing.brand, swapNote ? null : ing.note].filter(Boolean).join(' · ');
-      const name = el('label', { className: 'name', htmlFor: box.id },
-        ing.name,
-        details ? el('small', { textContent: details }) : null,
-        swapNote ? el('small', { className: 'swap', textContent: swapNote }) : null);
-      const spoon = el('label', { className: 'spoon', htmlFor: box.id }, el('span', { className: 'spoon-main' }), el('small', { className: 'spoon-sub' }));
-      spoon.dataset.base = amt;
-      spoon.dataset.unit = ing.unit;
+      const name = el('div', { className: 'name-wrap' },
+        el('label', { className: 'name', htmlFor: box.id },
+          ing.name,
+          details ? el('small', { textContent: details }) : null,
+          swapNote ? el('small', { className: 'swap', textContent: swapNote }) : null),
+        toggle);
+      let spoon;
+      if (inRecipe) {
+        spoon = el('label', { className: 'spoon', htmlFor: box.id }, el('span', { className: 'spoon-main' }), el('small', { className: 'spoon-sub' }));
+        spoon.dataset.base = amt;
+        spoon.dataset.unit = ing.unit;
+      } else {
+        spoon = el('span', { className: 'spoon-off', textContent: 'Not used' });
+      }
       li.append(box, name, spoon);
       list.append(li);
     });
+    renderProgress();
 
     const visibleNotes = recipe.notes.filter((n) => typeof n === 'string' || matches(n, selected));
     document.getElementById('notes').replaceChildren(...visibleNotes.map((n) =>
@@ -1160,6 +1202,19 @@
     document.getElementById('notes-card').hidden = visibleNotes.length === 0;
 
     updateAmounts();
+  }
+
+  function renderProgress() {
+    const recipe = currentRecipe();
+    const inRecipe = recipe.ingredients.filter((ing) => matches(ing, currentSwitches(recipe)) && isIncluded(recipe, ing));
+    const added = inRecipe.filter((ing) => isAdded(recipe, ing)).length;
+    const progress = document.getElementById('measure-progress');
+    const complete = inRecipe.length > 0 && added === inRecipe.length;
+    progress.textContent = complete ? 'All added ✓' : added + ' of ' + inRecipe.length + ' added';
+    progress.classList.toggle('complete', complete);
+    const changed = recipe.ingredients.some((ing) => (state.ticks[recipe.id] || {})[ing.name] !== undefined && isIncluded(recipe, ing) === !!ing.off);
+    document.getElementById('reset').hidden = changed === false;
+    document.getElementById('clear-added').hidden = added === 0;
   }
 
   function updateAmounts() {
@@ -1192,6 +1247,7 @@
       used: snapshot(recipe),
     };
     state.batches[recipe.id] = [...(state.batches[recipe.id] || []), batch];
+    delete state.added[recipe.id];
     saveState();
     noteInput.value = '';
     renderAll();
@@ -1289,8 +1345,8 @@
     return {
       switches: (recipe.switches || []).map((sw) => sw.label + ': ' + sw.options.find(([id]) => id === selected[sw.key])[1]),
       items: recipe.ingredients
-        .filter((ing) => matches(ing, selected) && isTicked(recipe, ing))
-        .map((ing) => ({ name: ing.name, brand: ing.brand, unit: ing.unit, perKg: amountWithSaltSwap(recipe, ing, selected).amt })),
+        .filter((ing) => matches(ing, selected) && isIncluded(recipe, ing))
+        .map((ing) => ({ name: ing.name, brand: ing.brand, unit: ing.unit, perKg: adjustedAmount(recipe, ing, selected).amt })),
     };
   }
 
@@ -1591,6 +1647,11 @@
   document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
   document.getElementById('reset').addEventListener('click', () => {
     delete state.ticks[currentRecipe().id];
+    saveState();
+    renderRecipeTab();
+  });
+  document.getElementById('clear-added').addEventListener('click', () => {
+    delete state.added[currentRecipe().id];
     saveState();
     renderRecipeTab();
   });
