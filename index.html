@@ -350,11 +350,6 @@
       <div class="meat-note" id="weigh-note">Beef: silverside or topside/rump</div>
     </div>
 
-    <div class="step" id="mist-step" hidden>
-      <div class="step-head"><span class="num" data-step></span><span class="step-title">Mist it</span><span class="optional">Optional</span></div>
-      <div class="bath" id="mist-text"></div>
-    </div>
-
     <div class="step">
       <div class="step-head"><span class="num" data-step></span><span class="step-title" id="measure-title">Measure the mix</span></div>
       <div id="switches"></div>
@@ -375,7 +370,7 @@
 
     <div class="card" id="season-hint" hidden>
       <h2>Flavour it after drying</h2>
-      <div class="bath">Once this batch has dried, tap <strong>Change &#9662;</strong> at the top and pick a seasoning add-on. It works out how much seasoning to shake onto a bag of finished biltong.</div>
+      <div class="bath">Once this batch has dried, tap <strong>Change &#9662;</strong> at the top and pick a seasoning add-on. It works out how much seasoning to pack for a bag of finished biltong.</div>
     </div>
 
     <div class="card" id="notes-card" hidden>
@@ -572,7 +567,6 @@
       id: 'season-italian',
       kind: 'season',
       name: 'Italian herb',
-      mist: 'malt vinegar, or balsamic for a sweet-sour pesto note',
       why: 'A dry pesto style: basil, garlic and Italian herbs.',
       ingredients: [
         { name: 'Italian herb blend', brand: 'MasterFoods', amt: 2, unit: 'Tbsp' },
@@ -582,7 +576,7 @@
         CHILLI,
         { name: 'Rosemary leaves', brand: 'MasterFoods', amt: 1, unit: 'tsp', off: true, note: 'optional, crush very fine' },
       ],
-      notes: ['Misting with balsamic instead of malt vinegar gives a sweet-sour note that suits the herbs.', ...SEASON_NOTES],
+      notes: SEASON_NOTES,
       history: [SEASON_START],
     },
     {
@@ -665,12 +659,12 @@
     season: {
       eyebrow: 'Seasoning add-on',
       weighTitle: 'Weigh your finished biltong',
-      weighNote: 'The dried biltong going into the bag',
+      weighNote: 'The dried biltong this seasoning bag goes with',
       measureTitle: 'Mix the seasoning',
-      doneTitle: 'Bag and shake',
-      doneText: 'Put the biltong and seasoning in a zip-lock bag, trap some air, seal it and shake for 30 seconds until evenly coated. Leave it sealed for an hour so the flavour settles in.',
+      doneTitle: 'Bag it up',
+      doneText: 'Pack the seasoning into a small sealed bag to go with the biltong. To use: tip it into the biltong bag, trap some air, seal it and shake for 30 seconds until coated.',
       doneBtn: 'Log this bag',
-      notePlaceholder: 'e.g. misted with malt vinegar',
+      notePlaceholder: 'e.g. who it went to',
       defaultWeight: 200,
       step: 25,
     },
@@ -1120,9 +1114,6 @@
     document.getElementById('done-text').hidden = !text.doneText;
     document.getElementById('batch-complete').textContent = text.doneBtn;
     document.getElementById('batch-note').placeholder = text.notePlaceholder;
-    document.getElementById('mist-step').hidden = !isSeason;
-    document.getElementById('mist-text').textContent = 'Lightly spray the biltong with ' + (recipe.mist || 'malt vinegar') +
-      ', then let it sit for a minute until tacky, not wet. This helps the seasoning stick.';
     document.getElementById('season-hint').hidden = isSeason;
     weightInput.step = text.step;
     weightInput.value = currentWeight(recipe);
