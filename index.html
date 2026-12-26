@@ -159,6 +159,7 @@
   .weigh input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .weigh small { font-size: 1rem; color: #666; font-weight: 600; }
   .meat-note { text-align: center; font-size: 0.82rem; color: #666; margin-top: 8px; }
+  #soak-list { margin-top: 10px; border-top: 1px solid var(--line); }
   .bath { font-size: 0.92rem; color: #444; line-height: 1.5; }
 
   /* Ingredient rows */
@@ -406,6 +407,12 @@
       <div class="meat-note" id="weigh-note">Beef: silverside or topside/rump</div>
     </div>
 
+    <div class="step" id="soak-step" hidden>
+      <div class="step-head"><span class="num" data-step></span><span class="step-title">Slice and soak</span></div>
+      <div class="bath" id="soak-text"></div>
+      <ul class="ingredients" id="soak-list"></ul>
+    </div>
+
     <div class="step">
       <div class="step-head"><span class="num" data-step></span><span class="step-title" id="measure-title">Measure the mix</span><span class="progress" id="measure-progress"></span></div>
       <div id="switches"></div>
@@ -595,6 +602,7 @@
         { date: '2026-09-12', text: 'Coarse salt cut 15% (1.25 to 1.06 Tbsp per kg). Last batch was too salty.' },
         { date: '2026-09-21', text: 'Coarse salt cut another 15% (1.06 to 0.9 Tbsp per kg).' },
         { date: '2026-09-21', text: 'Added chilli flakes, 1.5 tsp per kg.' },
+        { date: '2026-12-27', text: 'Method: slice and soak in the vinegar for 30 minutes before adding the spice mix. Amounts unchanged.' },
       ],
     },
     {
@@ -713,7 +721,7 @@
       doneTitle: 'All done?',
       doneText: '',
       doneBtn: 'Batch complete',
-      notePlaceholder: 'e.g. 45 min vinegar bath',
+      notePlaceholder: 'e.g. brown vinegar, sliced thick',
       defaultWeight: 1000,
     },
     season: {
@@ -1250,6 +1258,13 @@
     document.getElementById('batch-complete').textContent = text.doneBtn;
     document.getElementById('batch-note').placeholder = text.notePlaceholder;
     document.getElementById('season-hint').hidden = isSeason;
+    // Cures slice and soak in the vinegar before the dry mix goes on
+    const soaking = recipe.ingredients.filter((ing) => isSoak(recipe, ing));
+    document.getElementById('soak-step').hidden = !soaking.length;
+    document.getElementById('soak-text').textContent = 'Slice the meat along the grain into strips about 2 cm thick. ' +
+      (soaking.some((ing) => isIncluded(recipe, ing))
+        ? 'Coat the strips in the vinegar, leave for 30 minutes (turn them once), then drain off any extra.'
+        : 'The vinegar is switched off, so there is no soak.');
     weightInput.value = currentWeight(recipe);
     renderWheel(0);
 
@@ -1259,6 +1274,8 @@
       if (!step.hidden) step.querySelector('[data-step]').textContent = ++n;
     });
 
+    const soakList = document.getElementById('soak-list');
+    soakList.replaceChildren();
     list.replaceChildren();
     recipe.ingredients.filter((ing) => matches(ing, selected)).forEach((ing, i) => {
       const inRecipe = isIncluded(recipe, ing);
@@ -1300,7 +1317,7 @@
         spoon = el('span', { className: 'spoon-off', textContent: 'Not used' });
       }
       li.append(box, name, spoon);
-      list.append(li);
+      (isSoak(recipe, ing) ? soakList : list).append(li);
     });
     renderProgress();
 
@@ -1312,9 +1329,14 @@
     updateAmounts();
   }
 
+  function isSoak(recipe, ing) {
+    return recipe.kind === 'cure' && roleOf(ing) === 'vinegar';
+  }
+
   function renderProgress() {
     const recipe = currentRecipe();
-    const inRecipe = recipe.ingredients.filter((ing) => matches(ing, currentSwitches(recipe)) && isIncluded(recipe, ing));
+    const all = recipe.ingredients.filter((ing) => matches(ing, currentSwitches(recipe)) && isIncluded(recipe, ing));
+    const inRecipe = all.filter((ing) => !isSoak(recipe, ing)); // the counter covers the mix step only
     const added = inRecipe.filter((ing) => isAdded(recipe, ing)).length;
     const progress = document.getElementById('measure-progress');
     const complete = inRecipe.length > 0 && added === inRecipe.length;
@@ -1322,12 +1344,12 @@
     progress.classList.toggle('complete', complete);
     const changed = recipe.ingredients.some((ing) => (state.ticks[recipe.id] || {})[ing.name] !== undefined && isIncluded(recipe, ing) === !!ing.off);
     document.getElementById('reset').hidden = changed === false;
-    document.getElementById('clear-added').hidden = added === 0;
+    document.getElementById('clear-added').hidden = !all.some((ing) => isAdded(recipe, ing));
   }
 
   function updateAmounts() {
     const factor = getWeight() / 1000;
-    list.querySelectorAll('.spoon').forEach((node) => {
+    document.querySelectorAll('#tab-recipe .ingredients .spoon').forEach((node) => {
       const { main, sub } = spoonDisplay(parseFloat(node.dataset.base) * factor, node.dataset.unit);
       node.querySelector('.spoon-main').textContent = main;
       const subNode = node.querySelector('.spoon-sub');
