@@ -1268,7 +1268,7 @@
     document.getElementById('soak-step').hidden = !soaking.length;
     document.getElementById('soak-text').textContent = 'Slice the meat along the grain into strips about 2 cm thick. ' +
       (soaking.some((ing) => isIncluded(recipe, ing))
-        ? 'Coat the strips in the vinegar, leave for 30 minutes (turn them once), then drain off any extra.'
+        ? 'Coat the strips in the vinegar, leave for 30 minutes, then drain off any extra.'
         : 'The vinegar is switched off, so there is no soak.');
     weightInput.value = currentWeight(recipe);
     renderWheel(0);
