@@ -160,6 +160,7 @@
   .weigh small { font-size: 1rem; color: #666; font-weight: 600; }
   .meat-note { text-align: center; font-size: 0.82rem; color: #666; margin-top: 8px; }
   .skip-note { font-size: 0.82rem; line-height: 1.45; color: #444; background: #fff6e5; border-radius: 8px; padding: 10px 12px; margin-top: 4px; }
+  details > summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 0.9rem; }
   #soak-list { margin-top: 10px; border-top: 1px solid var(--line); }
   .bath { font-size: 0.92rem; color: #444; line-height: 1.5; }
 
@@ -533,6 +534,8 @@
         <button class="link-btn danger" id="sync-disconnect">Disconnect</button>
       </div>
       <div id="sync-setup">
+        <details>
+        <summary>Set up automatic backup (advanced)</summary>
         <div class="hint">Paste the web app link from your Google Apps Script (it ends in /exec). After that, every change saves to your Google account automatically.</div>
         <div class="field">
           <input type="text" id="sync-url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -541,6 +544,7 @@
           <button class="btn" id="sync-connect">Connect</button>
         </div>
         <div class="hint" id="sync-setup-status"></div>
+        </details>
       </div>
     </div>
 
@@ -601,7 +605,7 @@
       notes: [],
       history: [
         { date: '2026-08-23', text: 'First version, from the original online recipe. Per kg: 2.5 Tbsp vinegar, 1.25 Tbsp coarse salt (2%), 1 tsp black pepper, 1 Tbsp coriander seed, 0.75 Tbsp brown sugar (optional).' },
-        { date: '2026-09-12', text: 'Coarse salt cut 15% (1.25 to 1.06 Tbsp per kg). Last batch was too salty.' },
+        { date: '2026-09-12', text: 'Coarse salt cut 15% (1.25 to 1.06 Tbsp per kg).' },
         { date: '2026-09-21', text: 'Coarse salt cut another 15% (1.06 to 0.9 Tbsp per kg).' },
         { date: '2026-09-21', text: 'Added chilli flakes, 1.5 tsp per kg.' },
         { date: '2026-12-27', text: 'Method: slice and soak in the vinegar for 30 minutes before adding the spice mix. Amounts unchanged.' },
@@ -677,7 +681,7 @@
         blend('Cajun spice blend'),
         { ...CHILLI, amt: 1, note: 'Cajun already has cayenne' },
         CHICKEN_SALT,
-        { name: 'Moroccan spice blend', brand: 'Green Valley', amt: 1.5, unit: 'tsp', off: true, note: 'unconfirmed on your list' },
+        { name: 'Moroccan spice blend', brand: 'Green Valley', amt: 1.5, unit: 'tsp', off: true, note: 'an experiment, try it on a few pieces first' },
       ],
       notes: ['Moroccan blends lean on cumin and warm spices like cinnamon, which can muddy Cajun\'s smoky paprika. Try it on a few pieces first.', ...SEASON_NOTES],
       history: [SEASON_START, SEASON_GENEROUS],
@@ -870,8 +874,7 @@
     let text;
     let warn = false;
     if (!syncUrl) {
-      text = 'Not saving to Google yet. Set it up in the History tab.';
-      warn = true;
+      text = 'Saved on this phone only.';
     } else if (syncing || (syncMeta.dirty && !syncMeta.error)) {
       text = 'Saving to Google...';
     } else if (syncMeta.error) {

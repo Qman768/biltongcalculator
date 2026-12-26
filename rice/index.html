@@ -822,8 +822,7 @@
     let text;
     let warn = false;
     if (!syncUrl) {
-      text = 'Not saving to Google. Connect Google in the Biltong app (History tab) and this app will use it too.';
-      warn = true;
+      text = 'Saved on this phone only.';
     } else if (meta.needsUpdate && !meta.scriptOk) {
       text = 'Not saving to Google yet: your Google script needs updating to store rice.';
       warn = true;
